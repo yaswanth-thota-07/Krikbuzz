@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { BUCKETS } from '../engine/predictions.js';
+import { OVERS } from '../engine/teams.js';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email('must be a valid email'));
 
@@ -17,6 +19,12 @@ export const signupSchema = z.object({
 
 // Login has no length rule: a wrong password should say so, not explain the rules.
 export const loginSchema = z.object({ email, password: z.string().min(1, 'is required') });
+
+export const predictionSchema = z.object({
+  innings: z.number().int().min(1).max(2),
+  over: z.number().int().min(1).max(OVERS),
+  bucket: z.enum(BUCKETS),
+});
 
 // The last ball a client has seen. Used by both the replay endpoint and the WebSocket.
 export const sinceSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
