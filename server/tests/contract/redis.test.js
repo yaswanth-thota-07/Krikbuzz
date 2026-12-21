@@ -8,6 +8,7 @@ import { RedisBus } from '../../src/realtime/bus.js';
 import { clearDb, startDb, stopDb } from '../helpers/db.js';
 import { createMemoryChatStore } from '../helpers/memoryChatStore.js';
 import { createMemoryPredictionStore } from '../helpers/memoryPredictionStore.js';
+import { createMemoryAlertStore } from '../helpers/memoryAlertStore.js';
 import { createMemorySummaryStore } from '../helpers/memorySummaryStore.js';
 import { createMemoryStore } from '../helpers/memoryStore.js';
 
@@ -58,6 +59,7 @@ describe.skipIf(!url)('two servers with Redis', () => {
       predictionStore: createMemoryPredictionStore(),
       chatStore: createMemoryChatStore(),
       summaryStore: createMemorySummaryStore(),
+      alertStore: createMemoryAlertStore(),
     };
     centres = await Promise.all(
       [1, 2].map(() =>

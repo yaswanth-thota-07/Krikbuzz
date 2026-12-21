@@ -48,5 +48,25 @@ export const askSchema = z.object({
   question: z.string().trim().min(1, 'is required').max(200, 'must be at most 200 characters'),
 });
 
+// The browser makers' push services. The server sends requests to these addresses, so
+// accepting any address would let someone aim it at a target of their choice.
+const PUSH_SERVICES = [
+  /^fcm\.googleapis\.com$/, // Chrome, Edge, Samsung Internet
+  /^([\w-]+\.)*push\.services\.mozilla\.com$/, // Firefox
+  /^([\w-]+\.)*notify\.windows\.com$/, // Edge on Windows
+  /^([\w-]+\.)*push\.apple\.com$/, // Safari
+];
+const endpoint = z
+  .string()
+  .max(1000)
+  .refine((text) => {
+    const url = URL.parse(text);
+    return url?.protocol === 'https:' && !url.port && PUSH_SERVICES.some((service) => service.test(url.hostname));
+  }, 'is not a known push service');
+const pushKey = z.string().regex(/^[\w-]{10,200}=*$/, 'is not a valid key');
+
+export const alertOnSchema = z.object({ endpoint, keys: z.object({ p256dh: pushKey, auth: pushKey }) });
+export const alertOffSchema = z.object({ endpoint });
+
 // The last ball a client has seen. Used by both the replay endpoint and the WebSocket.
 export const sinceSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

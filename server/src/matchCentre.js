@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { createModerator } from './ai/moderation.js';
 import { createApp } from './app.js';
+import { Alerts } from './live/alerts.js';
 import { Ask } from './live/ask.js';
 import { Chat } from './live/chat.js';
 import { Commentary } from './live/commentary.js';
@@ -20,6 +21,8 @@ export async function createMatchCentre({
   predictionStore,
   chatStore,
   summaryStore,
+  alertStore,
+  push = null, // { send, publicKey }, or null if notifications are not set up
   ai = null,
   bus = null, // null when there is only one server
   commentaryBatch = 3,
@@ -65,6 +68,8 @@ export async function createMatchCentre({
 
   const summaries = new Summaries({ match, store: summaryStore, ai, hasAudience, broadcast: broadcastEverywhere });
 
+  const alerts = new Alerts({ match, store: alertStore, ...push });
+
   if (bus) {
     match.on('ball', (ball, { remote }) => {
       if (!remote) bus.publish('ball', ball);
@@ -84,6 +89,7 @@ export async function createMatchCentre({
     chats: new Map([[id, chat]]),
     asks: new Map([[id, new Ask({ match, ai })]]),
     summaries: new Map([[id, summaries]]),
+    alerts: new Map([[id, alerts]]),
   });
   // The API, the web client and the WebSocket hub share one port.
   const server = createServer(app);
@@ -97,6 +103,7 @@ export async function createMatchCentre({
       await predictions.start();
       commentary.start();
       await summaries.start();
+      alerts.start();
       bus?.start();
       await new Promise((resolve) => server.listen(port, resolve));
       match.start();
@@ -105,7 +112,7 @@ export async function createMatchCentre({
     async stop() {
       clearInterval(reportFans);
       await match.stop();
-      await Promise.all([predictions.idle(), commentary.stop(), summaries.stop()]);
+      await Promise.all([predictions.idle(), commentary.stop(), summaries.stop(), alerts.idle()]);
       hub.close();
       await new Promise((resolve) => server.close(resolve));
       bus?.stop();

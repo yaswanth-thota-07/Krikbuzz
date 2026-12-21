@@ -288,3 +288,41 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: did you agree with the 3 highlights that the AI chose?_
+
+## Step 10: bonus features (21 Dec)
+
+### Wicket notifications
+- **Alerts are for one match.** A wicket falls about once a minute and the demo never stops, so an endless subscription would be spam. When the match ends, the last message gives the result and says that alerts are off.
+- **Only known push services are accepted.** A browser sends the server an address to push to. Without this check, anyone could make our server send requests to any address they like.
+- Only the server that bowled the ball sends, so two servers do not send twice.
+- A message expires after 2 minutes: old news is worse than none. A new wicket replaces the last notification.
+- Sending happens after the ball has gone out, so it cannot delay the match.
+
+### Offline scorecard
+- The service worker keeps the app's files, so the page opens without a network. It never keeps API answers: an old score that looks live would be worse than none.
+- The app keeps its own copy of the match, saved every 5 seconds and when the page is hidden. Offline, it always says what time the score is from.
+- When the network returns, the page updates by itself.
+
+### Voice questions
+- It uses the speech recognition built into the browser, so it costs nothing and needs no key. Chrome sends the sound to Google to turn it into text.
+- The text goes through the same "Ask the match" as a typed question, so the answers are just as safe.
+- Answers are read out only for spoken questions. "111/3" is read as "111 for 3".
+
+**What went wrong**
+- The push library had changed how it exports its functions, and the first version would have crashed on the first wicket. A test caught it.
+
+**Known limits**
+- iPhones allow notifications only for apps on the Home Screen.
+- Browsers without speech recognition do not show the microphone.
+- Offline, only the scorecard and recent balls work. Predictions, chat and questions need a connection.
+
+**How it was checked**
+- An encrypted message was sent to a local receiver and decrypted as a browser would.
+- In a real browser: a push message shown as a notification, the app opened with the server off, and a voice question with a stand-in for the microphone.
+- Not yet tried: a real push service, a real microphone or a real phone.
+
+**AI use**
+- Code, tests and docs written with Claude. Gemini only sorts the spoken question, as for a typed one.
+
+**Checked by me**
+- _Fill this in yourself: which phone did you use, and did a wicket alert arrive with the app closed?_

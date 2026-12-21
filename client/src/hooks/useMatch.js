@@ -5,8 +5,8 @@ export function useMatch(matchId) {
   const store = useMemo(() => createMatchStore(matchId), [matchId]);
   const state = useSyncExternalStore(store.subscribe, store.getState);
   useEffect(() => {
-    store.start();
-    return store.stop;
+    store.open();
+    return store.close;
   }, [store]);
   return { state, store };
 }

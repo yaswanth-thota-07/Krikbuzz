@@ -1,6 +1,8 @@
 import { createGemini } from './ai/gemini.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { env } from './config/env.js';
+import { createPushSender } from './lib/webPush.js';
+import { createAlertStore } from './live/alertStore.js';
 import { createChatStore } from './live/chatStore.js';
 import { createMongoStore } from './live/mongoStore.js';
 import { createPredictionStore } from './live/predictionStore.js';
@@ -14,6 +16,10 @@ const name = 'Coastal Comets vs Hilltop Hawks';
 await connectDb(env.MONGODB_URI);
 if (!env.GEMINI_API_KEY) console.warn('GEMINI_API_KEY is not set: AI features run in their simple form');
 
+const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = env;
+const pushReady = publicKey && privateKey && subject;
+if (!pushReady) console.warn('VAPID keys are not set: wicket notifications are off');
+
 const centre = await createMatchCentre({
   id,
   name,
@@ -21,6 +27,8 @@ const centre = await createMatchCentre({
   predictionStore: createPredictionStore(id),
   chatStore: createChatStore(id),
   summaryStore: createSummaryStore(id),
+  alertStore: createAlertStore(id),
+  push: pushReady ? { publicKey, send: createPushSender({ publicKey, privateKey, subject }) } : null,
   ai: env.GEMINI_API_KEY ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : null,
   bus: env.REDIS_URL ? new RedisBus({ url: env.REDIS_URL, channel: id }) : null,
   commentaryBatch: env.COMMENTARY_BATCH,

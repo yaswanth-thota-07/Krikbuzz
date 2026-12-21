@@ -56,6 +56,8 @@
 - [ ] Contract tests for every endpoint, live load test, restart test
 
 ## Step 10: Bonus
-- [ ] PWA offline scorecard
-- [ ] Voice Ask the match
-- [ ] Push notifications for wickets
+- [x] PWA offline scorecard
+- [x] Voice Ask the match
+- [x] Push notifications for wickets
+- [ ] Run `npm run keys:push` and set the VAPID values locally and on the host
+- [ ] On a real phone: get an alert with the app closed, open it in flight mode, and ask by voice

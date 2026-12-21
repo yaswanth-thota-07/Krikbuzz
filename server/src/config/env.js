@@ -20,6 +20,14 @@ const schema = z.object({
     .trim()
     .regex(/^(rediss?:\/\/.+)?$/, 'must start with redis:// or rediss://')
     .optional(),
+  // Wicket notifications. Create the keys with: npm run keys:push
+  VAPID_PUBLIC_KEY: z.string().trim().optional(),
+  VAPID_PRIVATE_KEY: z.string().trim().optional(),
+  VAPID_SUBJECT: z
+    .string()
+    .trim()
+    .regex(/^((mailto:|https:\/\/).+)?$/, 'must start with mailto: or https://')
+    .optional(),
   // Without a key, chat is checked by the word list only.
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),

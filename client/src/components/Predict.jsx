@@ -17,7 +17,7 @@ function outcomeText({ status, runs, points }) {
   return `${runs} runs, ${points} points`;
 }
 
-export function Predict({ matchId, match, card, leaderboard, isLive }) {
+export function Predict({ matchId, match, card, leaderboard, isLive, offline = false }) {
   const { user, call, askToLogIn } = useAuth();
   const [mine, setMine] = useState([]);
   const [error, setError] = useState(null);
@@ -70,7 +70,8 @@ export function Predict({ matchId, match, card, leaderboard, isLive }) {
 
   return (
     <div className="px-4 py-5">
-      {next ? (
+      {offline && <p className="font-semibold">Predictions open again when you are back online.</p>}
+      {!offline && next && (
         <section aria-labelledby="predict-title">
           <h2 id="predict-title" className="text-xl leading-tight font-bold">
             How many runs in over {next.over}
@@ -95,7 +96,8 @@ export function Predict({ matchId, match, card, leaderboard, isLive }) {
             ))}
           </div>
         </section>
-      ) : (
+      )}
+      {!offline && !next && (
         <p className="font-semibold">Last over of the match. Predictions open again when the next match starts.</p>
       )}
       {error && (
