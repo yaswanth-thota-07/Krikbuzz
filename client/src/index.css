@@ -1,12 +1,75 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/wght.css';
+@import '@fontsource-variable/anek-devanagari/wght.css';
 
+/* The look of a hand-painted ground scoreboard: signboard blue, marigold, sindoor red
+   and whitewash, with the score on tin number plates. */
 @theme {
-  --color-pitch: #0b3d2e;
-  --color-paper: #f5f6f1;
-  --color-ink: #16211c;
-  --color-ball: #b42a21;
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+  --color-board: #1c2f8c;
+  --color-board-deep: #14226b;
+  --color-ink: #141a3c;
+  --color-soft: #525a80;
+  --color-line: #cdd4ee;
+  --color-wash: #eef1fb;
+  --color-marigold: #ffbe0b;
+  --color-sindoor: #c8202f;
+  --color-leaf: #0b6e46;
+  --animate-plate: plate 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+
+  /* A new number plate is hung on the board. */
+  @keyframes plate {
+    from {
+      transform: perspective(200px) rotateX(-85deg);
+    }
+  }
 }
 
-body {
-  @apply min-h-dvh bg-paper text-ink antialiased;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-board);
+    outline-offset: 2px;
+  }
+  .on-board :focus-visible {
+    outline-color: var(--color-marigold);
+  }
+  table,
+  .numbers {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  .plate {
+    @apply animate-plate inline-grid h-[1.14em] w-[0.66em] place-items-center rounded-[0.06em] bg-white text-ink;
+    transform-origin: top;
+    line-height: 1;
+    padding-bottom: 0.07em; /* centres the digits of this font */
+  }
+  .button {
+    @apply min-h-11 rounded-md bg-board px-5 font-semibold text-white disabled:opacity-60;
+  }
+  .button-plain {
+    @apply min-h-11 rounded-md px-3 font-semibold underline underline-offset-4;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-md border-2 border-soft bg-white px-3 text-base text-ink;
+  }
 }

@@ -1,10 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HomePage } from './pages/HomePage.jsx';
+import { App } from './App.jsx';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { AuthProvider } from './hooks/useAuth.jsx';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <HomePage />
+    <ErrorBoundary>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

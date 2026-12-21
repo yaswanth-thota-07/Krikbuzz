@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { scorecardOf } from '../../src/engine/scorecard.js';
 import { LiveMatch } from '../../src/live/liveMatch.js';
 import { User } from '../../src/models/User.js';
 import { clearDb, startDb, stopDb } from '../helpers/db.js';
@@ -36,6 +37,7 @@ describe('GET /api/matches/:id', () => {
     const { match } = (await get('/api/matches/demo')).body;
     expect(match.scorecard.innings[0].batting).toHaveLength(11);
     expect(match.scorecard.innings[0]).toMatchObject(match.score);
+    expect(scorecardOf(match.state)).toEqual(match.scorecard);
   });
 
   it('returns 404 for an unknown match', async () => {

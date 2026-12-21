@@ -42,9 +42,10 @@
 - [ ] Set `GEMINI_API_KEY`, then run `npm run check:ai`
 
 ## Step 7: M7 Mobile screen
-- [ ] Login, scoreboard, ball feed, connection status, reconnect
-- [ ] Predictions, leaderboard, chat, ask
-- [ ] Loading, empty and error states, keyboard, screen reader, contrast
+- [x] Login, scoreboard, ball feed, connection status, reconnect
+- [x] Predictions, leaderboard, chat, ask
+- [x] Loading, empty and error states, keyboard, screen reader, contrast
+- [ ] Try it on a real phone, and with TalkBack or VoiceOver
 
 ## Step 8: Good to have
 - [ ] G1 Redis across 2 instances (today a second instance follows the first up to 2.5 s late)

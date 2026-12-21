@@ -189,3 +189,36 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: what did `check:ai` get wrong?_
+
+## Step 7: the screen (21 Dec)
+
+**Decisions**
+- The browser runs the server's own scoring code on each ball. The full scorecard stays exact without sending it to every fan after every ball.
+- If a ball does not fit, the page loads the match again instead of guessing.
+- After a long absence, hundreds of balls arrive at once. They are drawn together, not one by one.
+- Points for a fan's own predictions are worked out in the browser with the same rules, so they appear as the over ends.
+- On a phone there are five tabs. On a wide screen the feed is always visible, with the other tabs beside it.
+- Hidden tabs stay in the page, so a half-written chat message survives a change of tab.
+- The login is kept in `localStorage`. It is simple, but a script injected into the page could read it. React shows all text from fans as plain text, which is the main protection.
+
+**Accessibility**
+- Screen readers hear wickets, ends of overs and results, not every ball: one every 2.5 seconds would drown out everything else.
+- Labels such as "1lb" are read as "leg bye, 1".
+- Tabs work with the arrow keys, the login dialog keeps focus inside, and animation stops if the phone asks for less motion.
+
+**What went wrong**
+- Three-digit scores pushed the run rate off the side of a phone. It showed up only when checking late in an innings, not at 8/0.
+- Labels such as "1wd" did not fit their circle.
+- An accessibility scan found that the feed could not be scrolled with the keyboard.
+
+**How it was checked**
+- A real browser at 7 widths from 320 to 1023 pixels, and at 1280.
+- Loading, error, empty, blocked message, lost connection, chase, result and a new match.
+- With the server frozen for 9 seconds, all missed balls came back and the score matched the server.
+- An automatic accessibility scan (axe) of every tab: no problems left. It cannot replace trying a real screen reader.
+
+**AI use**
+- Design, code, tests and docs written with Claude.
+
+**Checked by me**
+- _Fill this in yourself: which phone did you try, and what would you change?_
