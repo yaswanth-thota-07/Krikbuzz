@@ -30,6 +30,17 @@ describe('MongoDB store', () => {
     expect(await collect(match.ballsSince(35))).toEqual(heard.slice(35));
   });
 
+  it('adds commentary to a stored ball', async () => {
+    const match = create();
+    await match.load();
+    await match.bowl();
+    await match.bowl();
+    await match.saveCommentary(1, { text: 'Good ball.', source: 'ai' });
+    const [first, second] = await collect(match.runBalls());
+    expect(first.commentary).toEqual({ text: 'Good ball.', source: 'ai' });
+    expect(second.commentary).toBeNull();
+  });
+
   it('refuses a second ball with the same seq', async () => {
     const match = create();
     await match.load();
