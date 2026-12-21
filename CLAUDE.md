@@ -1,0 +1,50 @@
+# Krikbuzz Live: project instructions
+
+A real-time cricket match centre: live score, predictions, chat and AI, driven by a match simulator.
+Solo entry for the India AI Open Challenge, Round 2.
+
+## Commands
+- `npm install` installs the server and client together (npm workspaces)
+- `npm run dev` runs the API on :4000 and the web client on :5173
+- `npm test` runs the server tests
+- `npm run build` builds the client; `npm start` serves the API and client on one port
+
+## Architecture
+The arrows show what happens to each ball. Parts marked with a step number are planned, not built.
+
+```
+simulator (2) -> save ball with next seq (2) -> WebSocket hub (3) -> every fan
+                      |-> scorecard (2)
+                      |-> lock and score predictions (5)
+                      '-> AI commentary queue (7), sent later as its own message
+```
+
+| Folder | Holds |
+|---|---|
+| `server/src/config` | environment and database |
+| `server/src/models` | Mongoose models |
+| `server/src/routes` | HTTP endpoints |
+| `server/src/middleware` | auth, roles, errors |
+| `server/src/engine` | simulator and scorecard: pure logic, no database or network |
+| `server/src/realtime` | WebSocket hub and replay |
+| `server/src/ai` | LLM provider, commentary, ask, moderation |
+| `server/tests` | `unit`, `contract`, `load` |
+| `client/src` | `pages`, `components`, `hooks`, `api` |
+
+`app.js` builds the Express app without opening a port, so tests can import it. `index.js` starts it.
+
+## Rules that must not break
+1. Paths, field names and status codes in the brief's contract match exactly. External tests call them.
+2. `seq` only increases for a match. It never resets, even when the demo match loops.
+3. Each loop of the demo match has its own `runId`. Stats and predictions are scoped to it.
+4. A ball is saved, then broadcast. Nothing slow, AI above all, runs before the broadcast.
+5. Scores, points and stats are calculated by code, never by an LLM.
+6. Roles, prediction locks and rate limits are enforced on the server.
+7. Overs count legal balls only. Store balls as an integer; format as `4.3` only for display.
+8. Secrets live in `.env` only.
+
+## Conventions
+- Plain JavaScript, ES modules, Zod for input validation
+- Errors are `{ "error": "message" }`; throw `HttpError(status, message)` in routes
+- Work one step at a time from `TODO.md`. Add tests with the feature.
+- After each step update `PROJECT_STATUS.md`, `TODO.md`, `API_DOCS.md` and `NOTES.md`, then commit in small pieces
