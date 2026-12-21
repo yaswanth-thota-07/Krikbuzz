@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import express from 'express';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { createAskRouter } from './routes/ask.js';
 import { authRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
@@ -14,7 +15,12 @@ const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
 // Builds the app without opening a port, so tests can use it directly.
 // Each option is a Map of match id to the object that runs that part of the match.
-export function createApp({ matches = new Map(), predictions = new Map(), chats = new Map() } = {}) {
+export function createApp({
+  matches = new Map(),
+  predictions = new Map(),
+  chats = new Map(),
+  asks = new Map(),
+} = {}) {
   const app = express();
   app.disable('x-powered-by');
   // The host puts one proxy in front of us. Trust it, so req.ip is the real visitor.
@@ -27,6 +33,7 @@ export function createApp({ matches = new Map(), predictions = new Map(), chats 
   app.use('/api/matches', createMatchesRouter(matches));
   app.use('/api/matches', createPredictionsRouter(predictions));
   app.use('/api/matches', createChatRouter(chats));
+  app.use('/api/matches', createAskRouter(asks));
   app.use('/api', notFound);
 
   // One server serves both the API and the built React app.

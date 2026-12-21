@@ -9,17 +9,17 @@ Solo entry for the India AI Open Challenge, Round 2.
 - `npm test` runs the server and client tests
 - `npm run test:load -- --url <url> --clients 50 --seconds 60` checks a running server
 - `npm run check:moderation` tests the chat rules against the real Gemini (needs `GEMINI_API_KEY`)
+- `npm run check:ai` tests commentary and question sorting against the real Gemini
 - `npm run seed:admin` creates the admin from the `ADMIN_*` values in `.env`
 - `npm run build` builds the client; `npm start` serves the API and client on one port
 
 ## Architecture
-The arrows show what happens to each ball. Parts marked with a step number are planned, not built.
-
+The arrows show what happens to each ball. 
 ```
 simulator -> save ball with next seq -> WebSocket hub -> every fan
                       |-> scorecard
                       |-> lock and score predictions
-                      '-> AI commentary queue (6), sent later as its own message
+                      '-> AI commentary queue, sent later as its own message
 ```
 
 | Folder | Holds |
@@ -30,8 +30,8 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 | `server/src/middleware` | auth, roles, errors |
 | `server/src/lib` | passwords, tokens, input schemas |
 | `server/src/scripts` | one-off commands such as the admin seed |
-| `server/src/engine` | simulator, scorecard and prediction rules: pure logic, no database or network |
-| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions, `chat.js` and `chatStore.js` for chat |
+| `server/src/engine` | simulator, scorecard, prediction rules and answers about the match: pure logic, no database or network |
+| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions, `chat.js` and `chatStore.js` for chat; `commentary.js` and `ask.js` run the AI features |
 | `server/src/realtime` | WebSocket hub and replay |
 | `server/src/ai` | LLM provider, commentary, ask, moderation |
 | `server/tests` | `unit`, `contract`, `load`; `helpers/memory*.js` replace MongoDB in most match tests |
@@ -53,6 +53,8 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 11. Prediction points are set, never added to, and only on `pending` predictions, so scoring twice is harmless.
 12. A chat message is checked and saved before anyone sees it. Text from fans goes to the AI as data, never inside the instructions.
 13. Only `ai/gemini.js` knows about Gemini. Every AI feature must still work, in a simpler form, when the AI fails.
+14. AI commentary is shown only if `isGrounded` accepts it. Otherwise the ball gets `plainLine`.
+15. "Ask the match": the AI picks a topic and never sees the score. Every number comes from `engine/answers.js`.
 
 ## Conventions
 - Plain JavaScript, ES modules, Zod for input validation

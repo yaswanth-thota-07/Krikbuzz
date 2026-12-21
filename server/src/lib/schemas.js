@@ -44,5 +44,9 @@ export const chatSchema = z.object({
     .refine((text) => /[^\p{Cf}\s]/u.test(text), 'is required'),
 });
 
+export const askSchema = z.object({
+  question: z.string().trim().min(1, 'is required').max(200, 'must be at most 200 characters'),
+});
+
 // The last ball a client has seen. Used by both the replay endpoint and the WebSocket.
 export const sinceSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

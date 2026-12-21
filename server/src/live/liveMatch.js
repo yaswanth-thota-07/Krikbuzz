@@ -156,6 +156,7 @@ export class LiveMatch extends EventEmitter {
       legal: isLegal(facts),
       label: ballLabel(facts),
       score: scoreOf(innings),
+      commentary: null,
       overComplete: innings.over.complete,
       inningsComplete: innings.complete,
       result: after.result,
@@ -166,6 +167,15 @@ export class LiveMatch extends EventEmitter {
   // The scorecard of the current run or an earlier one. Null if it was never saved.
   async cardOfRun(runId) {
     return runId === this.match.runId ? scorecardOf(this.match) : this.#store.run(runId);
+  }
+
+  // Every ball of the current run.
+  runBalls() {
+    return this.#store.ballsOfRun(this.match.runId);
+  }
+
+  saveCommentary(seq, commentary) {
+    return this.#store.saveCommentary(seq, commentary);
   }
 
   ballsSince(seq) {

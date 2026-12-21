@@ -17,6 +17,8 @@ const schema = z.object({
   // Without a key, chat is checked by the word list only.
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
+  // Balls per AI commentary request. 1 is the quickest, 3 uses a third of the requests.
+  COMMENTARY_BATCH: z.coerce.number().int().min(1).max(6).default(3),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
 });
 

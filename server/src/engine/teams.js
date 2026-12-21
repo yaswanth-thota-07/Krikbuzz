@@ -28,7 +28,7 @@ export const TEAMS = [
     ['Farhan Contractor'],
     ['Ishaan Deol'],
     ['Lakshay Rana', true],
-    ['Ravi Teja Kolli', true],
+    ['Ravi Teja Bandla', true],
     ['Omkar Phadke', true],
     ['Sahil Bakshi', true],
     ['Chetan Murmu', true],

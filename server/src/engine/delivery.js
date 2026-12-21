@@ -1,4 +1,5 @@
 // Invents the next ball. It decides what happens; scorecard.js decides what it is worth.
+import { detailOf } from './detail.js';
 import { BALLS_PER_OVER, currentInnings, needsNewOver, withOpenInnings } from './scorecard.js';
 import { OVERS, TEAMS } from './teams.js';
 
@@ -89,7 +90,8 @@ export function nextDelivery(match, rng = Math.random, outcome = pickWeighted(WE
   } else if (outcome === 'bye' || outcome === 'legbye') {
     Object.assign(ball, { extraType: outcome, extras: pick([1, 1, 1, 2, 4], rng) });
   }
-  return stopAtTarget(ball, innings);
+  const final = stopAtTarget(ball, innings);
+  return { ...final, detail: detailOf(final, rng) };
 }
 
 // The match ends the moment the target is reached, so nothing more is run after

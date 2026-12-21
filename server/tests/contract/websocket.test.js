@@ -179,6 +179,46 @@ describe('replay', () => {
   });
 });
 
+describe('commentary', () => {
+  const line = { text: 'Good ball.', source: 'ai' };
+  const lines = (fan) => fan.messages.filter((m) => m.type === 'commentary').map((m) => m.seq);
+
+  it('reaches connected fans as its own message', async () => {
+    const server = await start();
+    const fan = connect(server);
+    await fan.live();
+    await bowl(1);
+    server.hub.sendCommentary('demo', 1, line);
+    await vi.waitFor(() => expect(fan.messages.at(-1)).toMatchObject({ type: 'commentary', matchId: 'demo', seq: 1, ...line }));
+  });
+
+  it('comes with the ball for a fan who replays it, and by itself for one who has the ball', async () => {
+    const server = await start();
+    await bowl(6);
+    for (const seq of [4, 5, 6]) server.hub.sendCommentary('demo', seq, line);
+    const fan = connect(server, 'matchId=demo&since=5');
+    await fan.live();
+    expect(lines(fan)).toEqual([4, 5]);
+    expect(fan.balls()).toMatchObject([{ seq: 6, commentary: line }]);
+  });
+
+  it('is kept if it arrives while a fan is still replaying', async () => {
+    const server = await start({ bowled: 3 });
+    const read = store.ballsSince;
+    store.ballsSince = async function* slow(seq) {
+      yield* read(seq);
+      await pause(60);
+    };
+    const fan = connect(server, 'matchId=demo&since=0');
+    await vi.waitFor(() => expect(fan.balls()).toHaveLength(3));
+    await bowl(1);
+    server.hub.sendCommentary('demo', 4, line);
+    await fan.live();
+    expect(lines(fan)).toEqual([4]);
+    expect(fan.seqs()).toEqual([1, 2, 3, 4]);
+  });
+});
+
 describe('protection', () => {
   it.each([
     ['an unknown match', '/ws?matchId=nope', 404],

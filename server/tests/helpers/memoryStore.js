@@ -18,6 +18,9 @@ export function createMemoryStore() {
       balls.push(structuredClone(ball));
       return true;
     },
+    async saveCommentary(seq, commentary) {
+      balls.find((b) => b.seq === seq).commentary = { ...commentary };
+    },
     async saveProgress({ seq, runId }) {
       progress.seq = Math.max(progress.seq, seq);
       progress.runId = Math.max(progress.runId, runId);

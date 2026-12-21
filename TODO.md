@@ -36,8 +36,10 @@
 - [ ] Set `GEMINI_API_KEY`, then run `npm run check:moderation`
 
 ## Step 6: M6 AI
-- [ ] Commentary: background queue, checks against the ball data, template fallback
-- [ ] Ask the match: answers from stored data, refusals
+- [x] Commentary: background queue, checks against the ball data, template fallback
+- [x] Ask the match: answers from stored data, refusals
+- [ ] Run the tests against real MongoDB (`npm test`)
+- [ ] Set `GEMINI_API_KEY`, then run `npm run check:ai`
 
 ## Step 7: M7 Mobile screen
 - [ ] Login, scoreboard, ball feed, connection status, reconnect

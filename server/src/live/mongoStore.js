@@ -41,6 +41,10 @@ export function createMongoStore(matchId, name) {
       }
     },
 
+    async saveCommentary(seq, commentary) {
+      await Ball.updateOne({ matchId, seq }, { $set: { commentary } });
+    },
+
     async saveProgress({ seq, runId }) {
       await Match.updateOne({ _id: matchId }, { $max: { lastSeq: seq, lastRunId: runId } });
     },

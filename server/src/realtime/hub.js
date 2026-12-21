@@ -3,6 +3,8 @@ import { sinceSchema } from '../lib/schemas.js';
 
 const RECENT_BALLS = 300; // about 12 minutes
 const REPLAY_BATCH = 200;
+// How far back a returning fan may have a ball whose commentary they missed.
+const COMMENTARY_LOOKBACK = 15;
 
 // Close codes. The browser client reconnects after any of them.
 const GOING_AWAY = 1001;
@@ -38,6 +40,21 @@ export class Hub {
     for (const client of this.#rooms.get(matchId)?.clients ?? []) this.#send(client, data);
   }
 
+  hasFans(matchId) {
+    return this.#rooms.get(matchId).clients.size > 0;
+  }
+
+  // Commentary is written after its ball was sent, so it goes out as its own message.
+  // The ball kept in memory gets it too, for fans who replay that ball later.
+  sendCommentary(matchId, seq, commentary) {
+    const item = this.#rooms.get(matchId).recent.find((ball) => ball.seq === seq);
+    if (item) {
+      item.ball = { ...item.ball, commentary };
+      item.data = JSON.stringify(item.ball);
+    }
+    this.broadcast(matchId, commentaryMessage(matchId, seq, commentary));
+  }
+
   close() {
     clearInterval(this.#heartbeat);
     for (const { clients } of this.#rooms.values()) {
@@ -65,6 +82,7 @@ export class Hub {
 
   #join(room, ws, since) {
     const client = { ws, alive: true, lastSent: since ?? room.match.seq, held: null };
+    if (since !== null) this.#sendMissedCommentary(room, client, since);
     ws.on('pong', () => (client.alive = true));
     ws.on('error', () => ws.terminate());
     ws.on('close', () => room.clients.delete(client));
@@ -85,6 +103,16 @@ export class Hub {
       console.error(`Replay failed: ${err.message}`);
       ws.close(REPLAY_FAILED, 'Replay failed');
     });
+  }
+
+  // A fan can drop out between a ball and its commentary. The replay would not bring
+  // that line, because they already have the ball.
+  #sendMissedCommentary({ match, recent }, client, since) {
+    for (const { seq, ball } of recent) {
+      if (seq <= since && seq > since - COMMENTARY_LOOKBACK && ball.commentary) {
+        this.#send(client, JSON.stringify(commentaryMessage(match.id, seq, ball.commentary)));
+      }
+    }
   }
 
   async #replayFromStore(room, client) {
@@ -119,7 +147,7 @@ export class Hub {
     }
 
     // Turn the ball into text once, not once per fan.
-    const packed = { seq: ball.seq, data: JSON.stringify(ball) };
+    const packed = { seq: ball.seq, ball, data: JSON.stringify(ball) };
     room.recent.push(packed);
     if (room.recent.length > RECENT_BALLS) room.recent.shift();
     for (const client of room.clients) {
@@ -156,6 +184,8 @@ export class Hub {
     }
   }
 }
+
+const commentaryMessage = (matchId, seq, commentary) => ({ type: 'commentary', matchId, seq, ...commentary });
 
 function reject(socket, status) {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);

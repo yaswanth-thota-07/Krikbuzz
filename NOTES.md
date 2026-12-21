@@ -152,3 +152,40 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: what did `check:moderation` get wrong, and did you change the prompt?_
+
+## Step 6: AI commentary and Ask the match (21 Dec)
+
+**How we stop the AI from inventing stats**
+- *Ask the match:* the AI never sees the score and never writes the answer. It only picks a topic from a fixed list, such as `top_scorer`. Code calculates the answer from the stored balls. Anything outside the list is refused.
+- *Commentary:* the AI gets the facts of one ball. Code then checks each line: every number, player, shot, field position, wicket and result must be in those facts. If not, the line is thrown away and a line written by code is used.
+
+**Decisions**
+- Commentary runs behind the feed. The ball is saved and sent first, and the line follows as its own message.
+- The simulator now also says how each ball was bowled and played ("full, driven, cover"). Without it the AI had nothing to say, or would have made it up. It does not affect the score.
+- Three balls share one AI request, which uses a third of the quota. `COMMENTARY_BATCH=1` makes lines appear sooner.
+- The AI is used only while someone is watching. The match runs day and night, and each ball would otherwise cost a request.
+- After a failure the AI is left alone for 30 seconds, so a used-up quota is not hammered. Fans see plain lines meanwhile.
+- The meaning of a question is remembered, not its answer, so a popular question costs one AI request and is always up to date.
+- If the AI is off, simple English questions still work through patterns.
+- Asking needs no login, so visitors can try it. It is limited to 20 questions a minute.
+
+**What went wrong**
+- The first version waited 5 seconds for a batch, just before the third ball arrived, so requests held 2 balls instead of 3. A test that counted requests caught it.
+- If the server stopped during an AI request, those balls never got a line. They now get a plain one.
+- A player was called "Kolli", close enough to "Kohli" for the AI to confuse them. He was renamed.
+
+**Known limits**
+- The check is strict and sometimes rejects a harmless line. That is on purpose.
+- It cannot catch every false idea put in new words. The prompt covers the rest.
+- Balls bowled while nobody was watching keep their plain line.
+
+**How it was checked**
+- Answers compared with a separate count of the balls at 8 moments of different matches, and every topic tried after each of 520 balls.
+- 20 kinds of invented lines, all rejected. The plain lines for 2,500 random balls all pass the same check.
+- Tests use a stand-in for Gemini. `npm run check:ai` uses the real one.
+
+**AI use**
+- Code, tests and docs written with Claude. Gemini runs inside both features, but code decides what is shown.
+
+**Checked by me**
+- _Fill this in yourself: what did `check:ai` get wrong?_

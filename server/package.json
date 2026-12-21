@@ -9,7 +9,8 @@
     "test": "vitest run",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "test:load": "node tests/load/fanout.js",
-    "check:moderation": "node src/scripts/checkModeration.js"
+    "check:moderation": "node src/scripts/checkModeration.js",
+    "check:ai": "node src/scripts/checkAi.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
