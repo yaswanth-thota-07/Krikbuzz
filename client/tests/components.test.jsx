@@ -72,6 +72,28 @@ describe('Scorecard', () => {
   });
 });
 
+describe('InningsSummary', () => {
+  const outcomes = ['six', ...Array(10).fill('wicket')];
+  const summary = { runId: 1, innings: 1, battingTeam: 'Coastal Comets', headline: 'Comets fall for 6.', highlights: ['One', 'Two', 'Three'], source: 'ai' };
+
+  it('appears in the feed and the scorecard of its own innings', () => {
+    const { balls, match } = playBalls(outcomes);
+    const { unmount } = render(<Feed balls={balls.toReversed()} lines={{}} summaries={[summary]} runId={1} />);
+    expect(within(screen.getByRole('region', { name: 'Coastal Comets innings summary' })).getAllByRole('listitem')).toHaveLength(3);
+    unmount();
+    render(<Scorecard card={scorecardOf(match)} summaries={[{ ...summary, runId: 9 }, summary]} />);
+    expect(screen.getByText('Comets fall for 6.')).toBeTruthy();
+  });
+
+  it('says so when AI wrote it', () => {
+    const { balls } = playBalls(outcomes);
+    const { rerender } = render(<Feed balls={balls} lines={{}} summaries={[summary]} runId={1} />);
+    expect(screen.getByText(/Written by AI/)).toBeTruthy();
+    rerender(<Feed balls={balls} lines={{}} summaries={[{ ...summary, source: 'plain' }]} runId={1} />);
+    expect(screen.queryByText(/Written by AI/)).toBeNull();
+  });
+});
+
 describe('Predict', () => {
   const { match } = playBalls(['one', 'dot']);
   const view = (current, board) => (

@@ -39,6 +39,12 @@ describe('receiving messages', () => {
     expect(receive(state, after(['four']).balls[0]).lines[4].text).toBe('Shot!');
   });
 
+  it('keeps one summary for each innings, newest first', () => {
+    const summary = (runId, innings, headline) => ({ type: 'summary', runId, innings, headline });
+    const state = [summary(1, 1, 'a'), summary(1, 2, 'b'), summary(1, 1, 'c')].reduce(receive, ready);
+    expect(state.summaries.map((s) => s.headline)).toEqual(['b', 'c']);
+  });
+
   it('ignores message types it does not know', () => {
     expect(receive(ready, { type: 'something new' })).toBe(ready);
   });
@@ -56,6 +62,7 @@ describe('match store', () => {
     'GET /matches/demo': { match },
     'GET /matches/demo/balls': { balls: start.balls },
     'GET /matches/demo/leaderboard': { leaderboard: [] },
+    'GET /matches/demo/summaries': { summaries: [{ runId: 1, innings: 1, headline: 'x' }] },
     'GET /matches/demo/chat': { messages: [{ id: '1', text: 'hi', at: '2026-12-21T10:00:00Z' }] },
   };
 
@@ -88,7 +95,7 @@ describe('match store', () => {
     sockets[0].send({ type: 'live', seq: 3 });
     after(['six', 'one']).balls.forEach((ball) => sockets[0].send(ball));
     await vi.advanceTimersByTimeAsync(50);
-    expect(store.getState()).toMatchObject({ seq: 5, connection: 'live', chat: [{ text: 'hi' }] });
+    expect(store.getState()).toMatchObject({ seq: 5, connection: 'live', chat: [{ text: 'hi' }], summaries: [{ headline: 'x' }] });
     store.stop();
   });
 

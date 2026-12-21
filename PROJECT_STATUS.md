@@ -13,7 +13,7 @@ Last updated: 21 Dec 2026
 | 6 | M6 AI commentary and Ask the match | Merged; run `npm test` and `npm run check:ai` |
 | 7 | M7 Mobile screen for every feature | Merged; try it on a real phone |
 | 8 | G1 Two servers with Redis | Code done, tested with a real Redis |
-| 8 | G2 Innings summary | Not started |
+| 8 | G2 Innings summary | Code done; run `npm test` and `npm run check:ai` |
 | 9 | Full testing on the live link | Not started |
 | 10 | Bonus | Not started |
 
@@ -35,6 +35,7 @@ Last updated: 21 Dec 2026
 - Ask the match: AI finds the topic, code calculates the answer, anything else is refused
 - Mobile-first screen for all of it: scoreboard, feed, scorecard, predictions, leaderboard, chat, ask and login
 - Runs on one server, or on several joined by Redis (`REDIS_URL`)
+- AI innings summary with 3 highlights, in the feed and the scorecard
 
 ## Live link
 Not deployed yet.

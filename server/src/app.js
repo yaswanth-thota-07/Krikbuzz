@@ -10,6 +10,7 @@ import { createChatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
+import { createSummariesRouter } from './routes/summaries.js';
 
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
@@ -20,6 +21,7 @@ export function createApp({
   predictions = new Map(),
   chats = new Map(),
   asks = new Map(),
+  summaries = new Map(),
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -34,6 +36,7 @@ export function createApp({
   app.use('/api/matches', createPredictionsRouter(predictions));
   app.use('/api/matches', createChatRouter(chats));
   app.use('/api/matches', createAskRouter(asks));
+  app.use('/api/matches', createSummariesRouter(summaries));
   app.use('/api', notFound);
 
   // One server serves both the API and the built React app.

@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { createChatStore } from './live/chatStore.js';
 import { createMongoStore } from './live/mongoStore.js';
 import { createPredictionStore } from './live/predictionStore.js';
+import { createSummaryStore } from './live/summaryStore.js';
 import { createMatchCentre } from './matchCentre.js';
 import { RedisBus } from './realtime/bus.js';
 
@@ -19,6 +20,7 @@ const centre = await createMatchCentre({
   matchStore: createMongoStore(id, name),
   predictionStore: createPredictionStore(id),
   chatStore: createChatStore(id),
+  summaryStore: createSummaryStore(id),
   ai: env.GEMINI_API_KEY ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : null,
   bus: env.REDIS_URL ? new RedisBus({ url: env.REDIS_URL, channel: id }) : null,
   commentaryBatch: env.COMMENTARY_BATCH,

@@ -1,6 +1,6 @@
 // Turns balls into one line each. The AI may only phrase the facts it is given, and
 // every line is checked against them. If a line fails, a line written by code is used.
-import { TEAMS } from '../engine/teams.js';
+import { hasOnlyKnownNumbers, hasOnlyKnownPlayers, isOneLine } from './grounding.js';
 
 const MAX_LENGTH = 160;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -57,10 +57,6 @@ export function plainLine(ball) {
   return `${parts.join('. ')}.`;
 }
 
-const NUMBER_WORDS = {
-  two: 2, double: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100,
-};
 // Cricket words that claim something. Each is allowed only if the ball's facts have it.
 const CLAIMS = [
   'yorker', 'bouncer', 'full toss', 'googly', 'slower', 'swing', 'swinging', 'seam', 'spin', 'turn', 'length', 'short',
@@ -71,26 +67,18 @@ const DRIVE = /\bdr[io]v/i;
 // These need the history of the match, which a single ball does not have.
 const HISTORY = /\b(century|centuries|half-century|fifties|milestone|maiden|hat-?trick|record|consecutive|in a row|back-to-back|another|again|partnership|first|second|third|last)\b/i;
 
-const PLAYER_NAMES = TEAMS.flatMap((team) => team.players).flatMap((p) => p.name.split(' '));
-
 // Does the line say only what the facts say?
 export function isGrounded(line, ball) {
-  if (typeof line !== 'string') return false;
+  if (!isOneLine(line, MAX_LENGTH)) return false;
   const text = line.trim();
-  if (!text || text.length > MAX_LENGTH || /[\r\n]/.test(text)) return false;
-
   const facts = Object.values(factsOf(ball)).join(' | ');
-  const numbers = new Set(facts.match(/\d+(\.\d+)?/g));
-  if ((text.match(/\d+(\.\d+)?/g) ?? []).some((n) => !numbers.has(n))) return false;
+  if (!hasOnlyKnownNumbers(text, facts) || !hasOnlyKnownPlayers(text, facts)) return false;
 
   const lower = text.toLowerCase();
   // "Four" and "six" are results here. The score or the over having a 6 is not enough.
   if (/\bsix\b|\bmaximum\b/.test(lower) && ball.runsBat !== 6) return false;
   if (/\bfour\b/.test(lower) && ball.runsBat !== 4 && ball.extras !== 4) return false;
   if (/\bboundary\b/.test(lower) && ball.runsBat < 4 && ball.extras < 4) return false;
-  for (const [word, value] of Object.entries(NUMBER_WORDS)) {
-    if (new RegExp(`\\b${word}\\b`).test(lower) && !numbers.has(String(value))) return false;
-  }
 
   const claimsWicket = /\bwicket\b(?!-)|\bdismiss|\bdeparts\b|\bis out\b|\bgone\b|\bbowled him\b/.test(lower);
   if (claimsWicket && !ball.wicket) return false;
@@ -99,8 +87,7 @@ export function isGrounded(line, ball) {
   if (HISTORY.test(text)) return false;
 
   const has = (claim) => claim.test(facts) || (DRIVE.test(claim.source.slice(2)) && DRIVE.test(facts));
-  if (CLAIMS.some((claim) => claim.test(text) && !has(claim))) return false;
-  return !PLAYER_NAMES.some((name) => new RegExp(`\\b${name}\\b`).test(text) && !facts.includes(name));
+  return !CLAIMS.some((claim) => claim.test(text) && !has(claim));
 }
 
 export const COMMENTARY_PROMPT = `You write live cricket commentary. You get JSON with a list of balls. For each ball write one lively line in English, at most 20 words.
