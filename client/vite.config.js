@@ -13,7 +13,10 @@ function serviceWorker() {
     apply: 'build',
     generateBundle(_options, bundle) {
       // Hindi letters are a big download, so they are kept only once they have been used.
-      const needed = Object.keys(bundle).filter((file) => /\.(js|css)$|anek-latin-latin-wght/.test(file));
+      // The same goes for the 3D stadium.
+      const needed = Object.keys(bundle).filter(
+        (file) => /\.css$|anek-latin-latin-wght/.test(file) || bundle[file].isEntry,
+      );
       const files = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', ...needed.map((file) => `/${file}`)];
       const source = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8');
       const version = createHash('sha256').update(source + files.join()).digest('hex').slice(0, 12);

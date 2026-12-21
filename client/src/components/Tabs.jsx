@@ -34,7 +34,8 @@ export function TabList({ tabs, active, onChange, className = '' }) {
 
 // Hidden panels stay in the page, so a half-written message survives a change of tab.
 // `scrolls` is for panels that are only read: the keyboard needs a way in to scroll them.
-export function TabPanel({ id, active, children, scrolls = false }) {
+// `fills` is for a child that takes all the space and never scrolls.
+export function TabPanel({ id, active, children, scrolls = false, fills = false }) {
   return (
     <div
       role="tabpanel"
@@ -42,7 +43,7 @@ export function TabPanel({ id, active, children, scrolls = false }) {
       aria-labelledby={`tab-${id}`}
       hidden={!active}
       tabIndex={scrolls ? 0 : undefined}
-      className="min-h-0 flex-1 overflow-y-auto focus-visible:-outline-offset-4"
+      className={`min-h-0 flex-1 focus-visible:-outline-offset-4 ${fills && active ? 'flex overflow-hidden' : 'overflow-y-auto'}`}
     >
       {children}
     </div>

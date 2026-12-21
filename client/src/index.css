@@ -73,3 +73,14 @@
     @apply min-h-11 w-full rounded-md border-2 border-soft bg-white px-3 text-base text-ink;
   }
 }
+
+/* Name tags in the 3D stadium. */
+.stadium-tag {
+  @apply invisible absolute top-0 left-0 rounded-sm bg-white px-2 pt-0.5 text-[0.8rem] leading-snug font-semibold whitespace-nowrap text-ink;
+}
+.stadium-tag-striker {
+  @apply bg-marigold font-bold;
+}
+.stadium-tag-bowler {
+  @apply bg-sindoor text-white;
+}
