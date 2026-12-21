@@ -21,8 +21,11 @@ const ballSchema = new Schema(
     runs: { type: Number, required: true },
     legal: { type: Boolean, required: true },
     label: String,
+    detail: { type: part({ length: String, shot: String, zone: String }), default: null },
     wicket: { type: part({ kind: String, playerOut: String, fielder: String }), default: null },
     score: part({ runs: Number, wickets: Number, balls: Number, overs: String, runRate: Number }),
+    // Added a few seconds later, once it is written.
+    commentary: { type: part({ text: String, source: String }), default: null },
     overComplete: Boolean,
     inningsComplete: Boolean,
     result: { type: part({ winner: String, text: String }), default: null },

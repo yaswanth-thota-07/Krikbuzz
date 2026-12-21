@@ -226,7 +226,8 @@ describe('leaderboard', () => {
     const { match, game, bowl } = await setup();
     await game.predict(asha, pick(1, 2, '0-5'));
     await bowl(12, 'dot');
-    while (match.match.runId === 1) await bowl(1);
+    while (!match.match.result) await bowl(1);
+    await bowl(1, 'dot');
     await game.predict(ravi, pick(1, 2, '0-5'));
     await bowl(5, 'dot');
     expect(game.leaderboard()).toMatchObject({ runId: 1, final: true, leaderboard: [{ name: 'Asha' }] });
