@@ -1,0 +1,107 @@
+// Puts together everything that runs one match. index.js gives it MongoDB, Gemini and
+// Redis; tests give it in-memory parts and can run two of them side by side.
+import { createServer } from 'node:http';
+import { createModerator } from './ai/moderation.js';
+import { createApp } from './app.js';
+import { Ask } from './live/ask.js';
+import { Chat } from './live/chat.js';
+import { Commentary } from './live/commentary.js';
+import { LiveMatch } from './live/liveMatch.js';
+import { Predictions } from './live/predictions.js';
+import { Hub } from './realtime/hub.js';
+
+const REPORT_FANS_MS = 5000;
+
+export async function createMatchCentre({
+  id,
+  name,
+  matchStore,
+  predictionStore,
+  chatStore,
+  ai = null,
+  bus = null, // null when there is only one server
+  commentaryBatch = 3,
+}) {
+  const match = new LiveMatch({ id, name, store: matchStore });
+  await match.load();
+
+  const hub = new Hub({ matches: new Map([[id, match]]) });
+  // For news that starts on this server: tell its own fans and the other servers.
+  const broadcastEverywhere = (message) => {
+    hub.broadcast(id, message);
+    bus?.publish('broadcast', message);
+  };
+
+  // Every server scores and announces to its own fans. Scoring twice is harmless.
+  const predictions = new Predictions({
+    match,
+    store: predictionStore,
+    broadcast: (message) => hub.broadcast(id, message),
+  });
+
+  const chat = new Chat({
+    matchId: id,
+    store: chatStore,
+    moderator: createModerator(ai),
+    broadcast: broadcastEverywhere,
+    sharedLimit: bus && ((key, rule) => bus.takePlace(key, rule)),
+  });
+
+  let othersSawFansAt = 0;
+  const commentary = new Commentary({
+    match,
+    ai,
+    batch: commentaryBatch,
+    // The fans may all be on the other server.
+    hasAudience: () => hub.hasFans(id) || Date.now() - othersSawFansAt < 3 * REPORT_FANS_MS,
+    publish: (seq, line) => {
+      hub.sendCommentary(id, seq, line);
+      bus?.publish('commentary', { seq, line });
+    },
+  });
+
+  if (bus) {
+    match.on('ball', (ball, { remote }) => {
+      if (!remote) bus.publish('ball', ball);
+    });
+    bus.on('ball', (ball) => match.receive(ball));
+    bus.on('commentary', ({ seq, line }) => hub.sendCommentary(id, seq, line));
+    bus.on('broadcast', (message) => hub.broadcast(id, message));
+    bus.on('fans', () => (othersSawFansAt = Date.now()));
+  }
+  const reportFans = setInterval(() => {
+    if (hub.hasFans(id)) bus?.publish('fans', {});
+  }, REPORT_FANS_MS);
+
+  const app = createApp({
+    matches: new Map([[id, match]]),
+    predictions: new Map([[id, predictions]]),
+    chats: new Map([[id, chat]]),
+    asks: new Map([[id, new Ask({ match, ai })]]),
+  });
+  // The API, the web client and the WebSocket hub share one port.
+  const server = createServer(app);
+  hub.attach(server);
+
+  return {
+    match,
+    server,
+
+    async start(port) {
+      await predictions.start();
+      commentary.start();
+      bus?.start();
+      await new Promise((resolve) => server.listen(port, resolve));
+      match.start();
+    },
+
+    async stop() {
+      clearInterval(reportFans);
+      await match.stop();
+      await Promise.all([predictions.idle(), commentary.stop()]);
+      hub.close();
+      await new Promise((resolve) => server.close(resolve));
+      bus?.stop();
+    },
+  };
+}

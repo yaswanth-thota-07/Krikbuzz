@@ -14,6 +14,12 @@ const schema = z.object({
   MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must be a MongoDB connection string'),
   // How long every ball stays available for replay. Final scorecards are kept for good.
   BALL_RETENTION_HOURS: z.coerce.number().positive().default(24),
+  // Only needed to run more than one server.
+  REDIS_URL: z
+    .string()
+    .trim()
+    .regex(/^(rediss?:\/\/.+)?$/, 'must start with redis:// or rediss://')
+    .optional(),
   // Without a key, chat is checked by the word list only.
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
