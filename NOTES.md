@@ -124,3 +124,31 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself._
+
+## Step 5: fan chat (21 Dec)
+
+**Path of a message:** login, length check, rate limit, word list, Gemini, save, broadcast.
+
+**Decisions**
+- Two layers of moderation. A word list blocks clear abuse at once, in English, Hindi and Hinglish, including forms such as `f*ck` and `ch*tiya`. Gemini judges the rest, because "killer yorker" is fine and "you are worthless" is not, and no list can tell.
+- If Gemini fails or takes over 3 seconds, the word list decides alone. A mild insult may get through, but the chat does not stop.
+- The fan's text goes to Gemini as JSON data, apart from the rules, and Gemini can only answer `allow` or `block`. "Ignore your rules" is just more text to judge.
+- Repeated messages such as "SIX!!!" are checked once and remembered.
+- The rate limit looks back 10 seconds from each message. With fixed 10-second windows a fan could send 10 messages across the edge of two.
+- A place in the limit is taken before the AI check, so 8 messages sent together cannot all pass. Blocked messages count too.
+- Names appear in chat, so signup checks them with the word list.
+- Model: `gemini-3.5-flash-lite`, Google's low-cost model for high volume. `GEMINI_MODEL` changes it.
+
+**Known limits**
+- The rate limit is kept in memory, so with two servers a fan could send 5 to each. G1 should move it to Redis.
+- Chat text is sent to Google to be checked.
+
+**How it was checked**
+- Broke the code in three ways (a limit of 6, sending before the check, counting late). The tests failed each time.
+- The tests use a stand-in for Gemini. `npm run check:moderation` sends 20 sample messages to the real one.
+
+**AI use**
+- Code, tests and docs written with Claude. Gemini runs inside the feature, and code makes the final decision.
+
+**Checked by me**
+- _Fill this in yourself: what did `check:moderation` get wrong, and did you change the prompt?_

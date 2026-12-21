@@ -30,28 +30,28 @@
 - [x] Server lock, unique index, scoring, live leaderboard
 - [ ] Run the tests against real MongoDB (`npm test`)
 
-## Step 5: M7 Basic mobile UI
+## Step 5: M5 Chat
+- [x] Realtime chat, rate limit (429), moderation (422)
+- [ ] Run the tests against real MongoDB (`npm test`)
+- [ ] Set `GEMINI_API_KEY`, then run `npm run check:moderation`
+
+## Step 6: M6 AI
+- [ ] Commentary: background queue, checks against the ball data, template fallback
+- [ ] Ask the match: answers from stored data, refusals
+
+## Step 7: M7 Mobile screen
 - [ ] Login, scoreboard, ball feed, connection status, reconnect
-- [ ] Prediction buttons and leaderboard
+- [ ] Predictions, leaderboard, chat, ask
+- [ ] Loading, empty and error states, keyboard, screen reader, contrast
 
-## Step 6: M5 Chat
-- [ ] Realtime chat, rate limit (429), moderation (422)
+## Step 8: Good to have
+- [ ] G1 Redis across 2 instances (today a second instance follows the first up to 2.5 s late)
+- [ ] G2 innings summary with 3 highlights
 
-## Step 7: M6a Commentary
-- [ ] Background queue, number check, template fallback
-
-## Step 8: M6b Ask the match
-- [ ] Question types, database answers, number check, refusals
-
-## Step 9: M7 Polish
-- [ ] Empty and error states, keyboard, screen reader, contrast
-
-## Step 10: Testing
+## Step 9: Testing
 - [ ] Contract tests for every endpoint, live load test, restart test
 
-## Step 11: Extras
+## Step 10: Bonus
 - [ ] PWA offline scorecard
 - [ ] Voice Ask the match
-- [ ] G2 innings summary
 - [ ] Push notifications for wickets
-- [ ] G1 Redis across 2 instances (today a second instance follows the first up to 2.5 s late)

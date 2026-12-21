@@ -8,14 +8,13 @@ Last updated: 21 Dec 2026
 | 1 | M1 Auth and roles | Merged; not yet run against real MongoDB |
 | 2 | M2 Simulator and scorecard | Merged; not yet run against real MongoDB |
 | 3 | M3 Realtime and replay | Merged; run the load test on the live link after deploying |
-| 4 | M4 Predictions and leaderboard | Server done, screen comes in step 5; run `npm test` against real MongoDB |
-| 5 | M7 Basic mobile UI | Not started |
-| 6 | M5 Fan chat | Not started |
-| 7 | M6a AI commentary | Not started |
-| 8 | M6b Ask the match | Not started |
-| 9 | M7 Polish and accessibility | Not started |
-| 10 | Full testing on the live link | Not started |
-| 11 | Bonus, G1, G2 | Not started |
+| 4 | M4 Predictions and leaderboard | Merged; not yet run against real MongoDB |
+| 5 | M5 Fan chat | Server done; run `npm test` and `npm run check:moderation` |
+| 6 | M6 AI commentary and Ask the match | Not started |
+| 7 | M7 Mobile screen for every feature | Not started |
+| 8 | G1 Two servers with Redis, G2 innings summary | Not started |
+| 9 | Full testing on the live link | Not started |
+| 10 | Bonus | Not started |
 
 ## Working now
 - `GET /api/health`
@@ -31,6 +30,7 @@ Last updated: 21 Dec 2026
 - Browser client that reconnects by itself (`client/src/api/matchSocket.js`), not yet used by a page
 - Predictions: locked by the first ball of the over, one per fan per over, scored after it
 - Leaderboard over HTTP, and sent to every fan after each over
+- Chat: 5 messages per 10 seconds, checked by a word list and then Gemini, sent to every fan
 
 ## Live link
 Not deployed yet.
