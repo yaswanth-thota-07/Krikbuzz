@@ -1,11 +1,10 @@
 import mongoose from 'mongoose';
+import { User } from '../models/User.js';
 
 export async function connectDb(uri) {
-  if (!uri) {
-    console.warn('MONGODB_URI is not set: starting without a database');
-    return;
-  }
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
+  // Wait for the unique email index, so duplicates are blocked from the first request.
+  await User.init();
   console.log('MongoDB connected');
 }
 
