@@ -1,6 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { connectDb, disconnectDb } from '../../src/config/db.js';
 import { Ball } from '../../src/models/Ball.js';
+import { ChatMessage } from '../../src/models/ChatMessage.js';
 import { Match } from '../../src/models/Match.js';
 import { MatchRun } from '../../src/models/MatchRun.js';
 import { Prediction } from '../../src/models/Prediction.js';
@@ -15,7 +16,7 @@ export async function startDb() {
 }
 
 export async function clearDb() {
-  await Promise.all([User, Ball, Match, MatchRun, Prediction].map((model) => model.deleteMany({})));
+  await Promise.all([User, Ball, Match, MatchRun, Prediction, ChatMessage].map((model) => model.deleteMany({})));
 }
 
 export async function stopDb() {

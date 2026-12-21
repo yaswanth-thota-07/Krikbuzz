@@ -13,7 +13,7 @@ No auth. Returns `200`:
 
 ### POST /api/auth/signup
 No auth. Body: `{ "email", "password", "name" }`. The password needs at least 8 characters and at most 72 bytes.
-A `role` in the body is ignored: every signup is a `fan`.
+A `role` in the body is ignored: every signup is a `fan`. An abusive name gets `400`.
 
 Returns `201`:
 ```json
@@ -88,6 +88,18 @@ No auth. Returns `200` with the top 50. Fans level on points and correct answers
 ```
 The table covers one match. When a new match starts, the last final table stays, with `"final": true`, until someone scores.
 
+### POST /api/matches/:id/chat
+Needs a token. Body: `{ "text" }`, 1 to 300 characters.
+
+Returns `201`, and every connected fan gets the same object over the WebSocket:
+```json
+{ "message": { "type": "chat", "matchId": "demo", "id": "...", "userId": "...", "name": "Asha", "text": "What a shot!", "at": "2026-12-21T08:53:41.376Z" } }
+```
+Errors: `400` empty or too long, `401` not logged in, `404` unknown match, `422` blocked as abuse, `429` more than 5 messages in 10 seconds (with a `Retry-After` header). Blocked messages count towards the limit.
+
+### GET /api/matches/:id/chat
+No auth. Returns `200` with `{ "messages": [...] }`: the last 50, oldest first. After a reconnect, call this again, because the WebSocket replays balls but not chat.
+
 ### WebSocket /ws?matchId=<id>&since=<seq>
 No auth. `since` is the `seq` of the last ball you have.
 
@@ -95,7 +107,7 @@ No auth. `since` is the `seq` of the last ball you have.
 2. It sends `{ "type": "live", "matchId": "demo", "seq": 120 }`: you are up to date.
 3. It sends each new ball as it is bowled.
 
-After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
+Chat messages arrive as `{ "type": "chat", ... }`. After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
 
 Without `since` there is no replay: you get `live`, then new balls. To reconnect, open a new socket with the last `seq` you received. Ignore message types that you do not know, because later steps add more.
 
@@ -125,5 +137,4 @@ A bad request is refused before the socket opens: `400` for a bad `since`, `404`
 
 | Method | Path | Body | Access | Step |
 |---|---|---|---|---|
-| POST | `/api/matches/:id/chat` | `{text}` | Fan | 6 |
 | POST | `/api/matches/:id/ask` | `{question}` | To be decided | 8 |

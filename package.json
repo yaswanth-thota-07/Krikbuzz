@@ -17,7 +17,8 @@
     "start": "npm run start -w server",
     "test": "npm run test -w server && npm run test -w client",
     "seed:admin": "npm run seed:admin -w server",
-    "test:load": "npm run test:load -w server --"
+    "test:load": "npm run test:load -w server --",
+    "check:moderation": "npm run check:moderation -w server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

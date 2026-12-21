@@ -8,7 +8,8 @@
     "start": "node src/index.js",
     "test": "vitest run",
     "seed:admin": "node src/scripts/seedAdmin.js",
-    "test:load": "node tests/load/fanout.js"
+    "test:load": "node tests/load/fanout.js",
+    "check:moderation": "node src/scripts/checkModeration.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
