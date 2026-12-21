@@ -114,6 +114,17 @@ Returns `200`:
 If the stored data cannot answer, `answered` is `false` and `answer` says so.
 Errors: `400` empty or too long, `404` unknown match, `429` more than 20 questions a minute.
 
+### GET /api/matches/:id/summaries
+No auth. Returns `200` with the summaries of the last 4 innings, newest first:
+```json
+{ "summaries": [{
+  "type": "summary", "matchId": "demo", "runId": 1, "innings": 1, "battingTeam": "Coastal Comets",
+  "headline": "Coastal Comets made 142/5 in 20.0 overs. Hilltop Hawks need 143 runs to win.",
+  "highlights": ["...", "...", "..."], "source": "ai"
+}] }
+```
+There are always 3 highlights. `source` is `plain` if no line was written by the AI. Errors: `404` unknown match.
+
 ### WebSocket /ws?matchId=<id>&since=<seq>
 No auth. `since` is the `seq` of the last ball you have.
 
@@ -121,7 +132,7 @@ No auth. `since` is the `seq` of the last ball you have.
 2. It sends `{ "type": "live", "matchId": "demo", "seq": 120 }`: you are up to date.
 3. It sends each new ball as it is bowled.
 
-Commentary follows its ball as `{ "type": "commentary", "matchId", "seq", "text", "source" }`. During a replay it can arrive before its ball. Chat messages arrive as `{ "type": "chat", ... }`. After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
+Commentary follows its ball as `{ "type": "commentary", "matchId", "seq", "text", "source" }`. During a replay it can arrive before its ball. A few seconds after an innings ends, its summary arrives as `{ "type": "summary", ... }`, as in `GET /summaries`. Chat messages arrive as `{ "type": "chat", ... }`. After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
 
 Without `since` there is no replay: you get `live`, then new balls. To reconnect, open a new socket with the last `seq` you received. Ignore message types that you do not know, because later steps add more.
 

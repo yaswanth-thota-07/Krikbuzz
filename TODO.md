@@ -50,7 +50,7 @@
 ## Step 8: Good to have
 - [x] G1 Redis across 2 instances
 - [ ] Optional: run 2 instances on the live host with `REDIS_URL`
-- [ ] G2 innings summary with 3 highlights
+- [x] G2 innings summary with 3 highlights
 
 ## Step 9: Testing
 - [ ] Contract tests for every endpoint, live load test, restart test

@@ -257,3 +257,34 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: run two servers, stop one, and watch the other._
+
+## Step 9: AI innings summary, G2 (21 Dec)
+
+**How it works**
+1. When an innings ends, code works out up to 7 facts from the stored balls: top batter, best bowler, best partnership, wickets falling quickly, biggest over, boundaries and tightest bowling.
+2. The AI chooses the 3 that fans will care about most and phrases them, with a headline.
+3. Code checks each line against its own fact. A line with another number, player, team, milestone or result is replaced by the plain fact.
+
+**Decisions**
+- Each highlight is checked against one fact, not the whole scorecard. Otherwise "Lodhi made 152", the team's total, would pass because 152 is a real number.
+- There are always 3 highlights, because three of the facts always exist.
+- As with commentary, the AI is used only while someone is watching. Otherwise the summary is plain.
+- The scorecard is taken as the innings ends, so the summary is about the right match even if the next one has started.
+- The page says when AI wrote a summary.
+
+**What went wrong**
+- The check read "1 six" as the number 6 and rejected true lines. A test that runs the plain facts through the same check caught it.
+
+**Known limits**
+- If a server crashes, not stops, in the few seconds before a summary is saved and a new match begins, that summary is missing.
+- The check cannot judge opinions such as "superb".
+
+**How it was checked**
+- Facts from both innings of 150 random matches compared with a separate count of the balls.
+- In a real browser with a stand-in AI that added a false "999 runs": it never reached the page.
+
+**AI use**
+- Code, tests and docs written with Claude. Gemini chooses and phrases; code supplies and checks every fact.
+
+**Checked by me**
+- _Fill this in yourself: did you agree with the 3 highlights that the AI chose?_

@@ -9,7 +9,7 @@ Solo entry for the India AI Open Challenge, Round 2.
 - `npm test` runs the server and client tests
 - `npm run test:load -- --url <url> --clients 50 --seconds 60` checks a running server
 - `npm run check:moderation` tests the chat rules against the real Gemini (needs `GEMINI_API_KEY`)
-- `npm run check:ai` tests commentary and question sorting against the real Gemini
+- `npm run check:ai` tests commentary, question sorting and an innings summary against the real Gemini
 - `npm run seed:admin` creates the admin from the `ADMIN_*` values in `.env`
 - `npm run build` builds the client; `npm start` serves the API and client on one port
 
@@ -30,8 +30,8 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 | `server/src/middleware` | auth, roles, errors |
 | `server/src/lib` | passwords, tokens, input schemas |
 | `server/src/scripts` | one-off commands such as the admin seed |
-| `server/src/engine` | simulator, scorecard, prediction rules and answers about the match: pure logic, no database or network |
-| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions, `chat.js` and `chatStore.js` for chat; `commentary.js` and `ask.js` run the AI features |
+| `server/src/engine` | simulator, scorecard, prediction rules, answers about the match and facts for summaries: pure logic, no database or network |
+| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions, `chat.js` and `chatStore.js` for chat; `commentary.js`, `ask.js` and `summaries.js` run the AI features |
 | `server/src/realtime` | `hub.js`: WebSocket fan-out and replay; `bus.js`: messages between servers through Redis |
 | `server/src/ai` | LLM provider, commentary, ask, moderation |
 | `server/tests` | `unit`, `contract`, `load`; `helpers/memory*.js` replace MongoDB in most match tests |
@@ -59,6 +59,7 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 16. The browser imports `server/src/engine` as `@engine` and scores each ball itself. Keep that folder free of Node-only code.
 17. A ball that does not fit the browser's match makes it reload. It never shows a score it is unsure of.
 18. Redis is a shortcut, never the source of truth. With Redis missing or down, one server still works and two servers still agree, because the unique `seq` in MongoDB decides who bowled a ball.
+19. Innings summary: `engine/summary.js` finds the facts. The AI chooses and phrases them, and each line is checked against its own fact.
 
 ## Design
 A hand-painted ground scoreboard: signboard blue, marigold, sindoor red, whitewash, digits on tin plates. The type is Anek, with its Devanagari version for Hindi. Colours are in `client/src/index.css`. Colour never carries meaning alone: every ball also has its label.
