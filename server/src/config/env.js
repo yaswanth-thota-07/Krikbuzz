@@ -1,0 +1,25 @@
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+// The .env file lives at the repo root, whatever folder the server starts from.
+dotenv.config({
+  path: fileURLToPath(new URL('../../../.env', import.meta.url)),
+  quiet: true,
+});
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  MONGODB_URI: z.string().optional(),
+});
+
+const parsed = schema.safeParse(process.env);
+
+if (!parsed.success) {
+  // Print names and reasons only, never values, so secrets stay out of the logs.
+  const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+  throw new Error(`Invalid environment variables:\n${problems.join('\n')}`);
+}
+
+export const env = parsed.data;
