@@ -28,6 +28,9 @@ For AI moderation, add a `GEMINI_API_KEY`. The app also runs without one.
 To create an admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and run `npm run seed:admin`.
 
 ## Extras
+![A ball, a six and a wicket in the 3D stadium](docs/stadium.png)
+
+- **3D stadium:** tap "Watch in 3D" on the Live tab. Drag, or use the arrow keys, to look around.
 - **Wicket notifications:** run `npm run keys:push`, and copy the two keys and your address into the `VAPID_*` values in `.env`.
 - **Offline and notifications** work only in the built app: `npm run build`, then `npm start`, then http://localhost:4000. On a phone they need HTTPS. On an iPhone, add the app to the Home Screen first.
 - **Voice questions** appear in browsers with speech recognition, such as Chrome.

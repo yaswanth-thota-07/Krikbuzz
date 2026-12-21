@@ -37,6 +37,7 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 | `server/src/ai` | LLM provider, commentary, ask, moderation |
 | `server/tests` | `unit`, `contract`, `load`; `helpers/memory*.js` replace MongoDB in most match tests |
 | `client/src` | `App.jsx` lays out the page; `components`, `hooks`; `api/matchStore.js` holds the live match, `api/matchSocket.js` the connection, `api/savedMatch.js` the offline copy; `sw.js` is the service worker, which `vite.config.js` adds to the build |
+| `client/src/stadium` | the 3D view: `director.js` turns a ball into a scene (no 3D code), `stadium.js` runs it, and the rest draws and makes sound |
 | `client/tests` | store, connection and component tests |
 
 `app.js` builds the Express app without opening a port, so tests can import it. `matchCentre.js` joins all the parts of one match. `index.js` gives it MongoDB, Gemini and Redis, and starts it.
@@ -64,6 +65,8 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 20. The service worker never answers for `/api`. Offline, the app shows its own saved copy and always says how old it is.
 21. The server sends push messages only to the browser makers' services listed in `lib/schemas.js`. Accepting any address would let someone aim our server at others.
 22. Wicket alerts belong to one run of the match and end with it.
+23. The 3D stadium is loaded only when a fan opens it, and stops all work when it cannot be seen. It invents nothing: who, where and what come from the ball.
+24. While the stadium is on screen, the scoreboard waits for `onReveal`, so that it does not give away the ball.
 
 ## Design
 A hand-painted ground scoreboard: signboard blue, marigold, sindoor red, whitewash, digits on tin plates. The type is Anek, with its Devanagari version for Hindi. Colours are in `client/src/index.css`. Colour never carries meaning alone: every ball also has its label.

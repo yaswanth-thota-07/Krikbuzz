@@ -16,6 +16,7 @@ Last updated: 21 Dec 2026
 | 8 | G2 Innings summary | Code done; run `npm test` and `npm run check:ai` |
 | 9 | Full testing on the live link | Not started |
 | 10 | Bonus: wicket alerts, offline scorecard, voice questions | Code done; try each on a real phone over HTTPS |
+| 11 | Extra: 3D stadium | Code done; try it on a real phone |
 
 ## Working now
 - `GET /api/health`
@@ -39,6 +40,7 @@ Last updated: 21 Dec 2026
 - Wicket notifications for one match at a time (needs VAPID keys)
 - Installable app that opens the scorecard without a network
 - Voice questions in English and Hindi, with the answer read out
+- 3D stadium that acts out every ball, opened from the Live tab
 
 ## Live link
 Not deployed yet.

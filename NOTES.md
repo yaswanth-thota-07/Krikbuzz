@@ -326,3 +326,43 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: which phone did you use, and did a wicket alert arrive with the app closed?_
+
+## Step 11: 3D stadium (21 Dec)
+
+This is not in the brief. It is an extra way to watch the same match.
+
+**How it works**
+1. `director.js` turns each ball into a scene of 2.35 seconds: who runs where, how the ball flies, when the camera cuts and what the big screen says. It contains no 3D code.
+2. `stadium.js` plays that scene with three.js.
+3. The bowler, batters, fielder, shot, direction and result all come from the ball in the database. A catch goes to the fielder who took it.
+
+**Decisions**
+- It opens only on a tap, and only then is it downloaded (154 KB compressed). Everyone else gets the same fast page as before.
+- The scoreboard waits until the ball has been played. Otherwise it would show a six while the bowler is still running in.
+- If a new ball arrives early, the current scene is cut short, so the stadium never falls behind the match.
+- Sound is on from the start, as I wanted, with a mute button. Phones allow sound only from a tap, so the tap that opens the stadium starts it.
+- Every sound is made by code, so there are no recordings to download or license.
+- About 8,000 fans are drawn in 2 calls, and they jump inside the graphics chip.
+- If frames are slow, it lowers the sharpness, turns off shadows and thins the crowd.
+- It stops drawing and goes silent on other tabs, to save battery.
+- If the phone asks for less motion, there are no fireworks or confetti and the crowd stays still.
+
+**What went wrong**
+- On run-outs the ball vanished for a moment in the fielder's hands. A test that checks the ball's path found it.
+- The name of the fielder appeared before a catch and gave it away. It now appears once the ball is in the air.
+- The bowler and the keeper kept standing in front of the camera. I found that only by looking at the film frame by frame.
+
+**Known limits**
+- Every batter is right-handed, and the fielders always stand in the same nine places.
+- The bowler always bowls from the same end.
+
+**How it was checked**
+- The scenes of 6,000 balls compared with their data: direction, distance, who catches, which stumps break.
+- Filmed step by step in a browser at phone, sideways and laptop sizes. Opened 13 times without using more memory.
+- Not yet tried on a real phone. The test machine has no graphics chip, so real speed is unknown.
+
+**AI use**
+- Design, code, tests and docs written with Claude. I chose the look, the tap to open and the sound.
+
+**Checked by me**
+- _Fill this in yourself: which phone, and was it smooth?_

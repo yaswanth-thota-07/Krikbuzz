@@ -61,3 +61,7 @@
 - [x] Push notifications for wickets
 - [ ] Run `npm run keys:push` and set the VAPID values locally and on the host
 - [ ] On a real phone: get an alert with the app closed, open it in flight mode, and ask by voice
+
+## Step 11: Extra
+- [x] 3D stadium that acts out every ball
+- [ ] Try it on a cheap phone: is it smooth, does it get hot, is the sound right?
