@@ -219,7 +219,11 @@ export class LiveMatch extends EventEmitter {
 
   // Every ball of the current run.
   runBalls() {
-    return this.#store.ballsOfRun(this.match.runId);
+    return this.ballsOfRun(this.match.runId);
+  }
+
+  ballsOfRun(runId) {
+    return this.#store.ballsOfRun(runId);
   }
 
   saveCommentary(seq, commentary) {
