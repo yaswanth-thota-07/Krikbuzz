@@ -1,15 +1,18 @@
 import { applyBall, newMatch } from '@engine/scorecard.js';
 import { api } from './http.js';
 import { followMatch } from './matchSocket.js';
+import { readSaved, writeSaved } from './savedMatch.js';
 
 const FEED_BALLS = 60;
 const CHAT_MESSAGES = 200;
 const RELOAD_MS = 3000;
+const SAVE_MS = 5000;
 
 export const EMPTY = {
   status: 'loading', // "loading", "ready" or "error"
   error: null,
-  connection: 'connecting', // "connecting", "live" or "reconnecting"
+  connection: 'connecting', // "connecting", "live", "reconnecting" or "offline"
+  savedAt: null, // when the match on screen was saved, if it was opened offline
   seq: 0,
   match: null, // the engine's match state
   balls: [], // newest first
@@ -79,11 +82,20 @@ export function createMatchStore(matchId) {
   let inbox = [];
   let inboxTimer = null;
   let reloadTimer = null;
+  let saveTimer = null;
 
   function set(next) {
     if (next === state) return;
     state = next;
+    if (state.status === 'ready' && !state.savedAt) saveTimer ??= setTimeout(save, SAVE_MS);
     listeners.forEach((listener) => listener());
+  }
+
+  // Keeps a copy on the phone, so that the scorecard can be opened without a network.
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (state.status === 'ready' && !state.savedAt) writeSaved(matchId, state);
   }
 
   // A long replay brings hundreds of balls at once. Draw them together, not one by one.
@@ -135,6 +147,7 @@ export function createMatchStore(matchId) {
         balls: balls.filter((ball) => ball.seq <= match.seq).reverse(),
         lastResult: match.lastResult,
         leaderboard,
+        savedAt: null,
         outOfStep: false,
       });
       stopFollowing = followMatch({
@@ -153,6 +166,9 @@ export function createMatchStore(matchId) {
     } catch (err) {
       if (run !== running) return;
       // With a match already on screen, keep showing it and try again quietly.
+      const saved = state.status === 'ready' ? null : readSaved(matchId);
+      if (saved) set({ ...state, ...saved, status: 'ready', connection: 'offline' });
+      if (state.savedAt) set({ ...state, chatError: err.message });
       if (state.status === 'ready') reloadTimer = setTimeout(start, RELOAD_MS);
       else set({ ...state, status: 'error', error: err.message });
     }
@@ -160,6 +176,7 @@ export function createMatchStore(matchId) {
 
   function halt() {
     running += 1;
+    save();
     stopFollowing();
     stopFollowing = () => {};
     clearTimeout(inboxTimer);
@@ -168,7 +185,22 @@ export function createMatchStore(matchId) {
     inbox = [];
   }
 
+  // Phones may close a hidden page without warning, so save when it is hidden.
+  const onHide = () => document.visibilityState === 'hidden' && save();
+  const onOnline = () => state.connection === 'offline' && start();
+
   return {
+    // Starts, and keeps up with the page being hidden and the network returning.
+    open() {
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('online', onOnline);
+      start();
+    },
+    close() {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('online', onOnline);
+      halt();
+    },
     start,
     stop: halt,
     reloadChat: () => loadChat(running),
