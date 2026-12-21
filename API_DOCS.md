@@ -44,12 +44,16 @@ No auth. Returns every stored ball with a `seq` greater than `since`, oldest fir
   "battingTeam": "Coastal Comets", "batter": "Nikhil Sorab", "nonStriker": "Rehan Qadri", "bowler": "Omkar Phadke",
   "runsBat": 0, "extras": 4, "extraType": "legbye", "runs": 4, "legal": true, "label": "4lb", "wicket": null,
   "score": { "runs": 111, "wickets": 2, "balls": 70, "overs": "11.4", "runRate": 9.51 },
+  "detail": { "length": "full", "shot": null, "zone": null },
+  "commentary": { "text": "...", "source": "ai" },
   "overComplete": false, "inningsComplete": false, "result": null, "at": "2026-12-21T07:56:54.077Z"
 }] }
 ```
 - `seq` increases by 1 per ball and never resets. `runId` increases each time the demo match starts again.
 - `over` counts from 1. A wide or no-ball does not use up its `ball` number.
 - `extraType` is `wide`, `noball`, `bye`, `legbye` or `null`.
+- `detail` says how the ball was bowled and played. Any part can be `null`.
+- `commentary` is `null` until it is written, a few seconds after the ball. `source` is `ai`, or `plain` for a line written by code.
 - `wicket` is `null` or `{ "kind", "playerOut", "fielder" }`.
 
 Errors: `400` if `since` is not a whole number of 0 or more, `404` unknown match.
@@ -100,6 +104,16 @@ Errors: `400` empty or too long, `401` not logged in, `404` unknown match, `422`
 ### GET /api/matches/:id/chat
 No auth. Returns `200` with `{ "messages": [...] }`: the last 50, oldest first. After a reconnect, call this again, because the WebSocket replays balls but not chat.
 
+### POST /api/matches/:id/ask
+No auth. Body: `{ "question" }`, up to 200 characters, in any language. Answers are in English.
+
+Returns `200`:
+```json
+{ "answer": "Rehan Qadri is the top scorer in this match with 6 runs off 4 balls.", "answered": true }
+```
+If the stored data cannot answer, `answered` is `false` and `answer` says so.
+Errors: `400` empty or too long, `404` unknown match, `429` more than 20 questions a minute.
+
 ### WebSocket /ws?matchId=<id>&since=<seq>
 No auth. `since` is the `seq` of the last ball you have.
 
@@ -107,7 +121,7 @@ No auth. `since` is the `seq` of the last ball you have.
 2. It sends `{ "type": "live", "matchId": "demo", "seq": 120 }`: you are up to date.
 3. It sends each new ball as it is bowled.
 
-Chat messages arrive as `{ "type": "chat", ... }`. After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
+Commentary follows its ball as `{ "type": "commentary", "matchId", "seq", "text", "source" }`. During a replay it can arrive before its ball. Chat messages arrive as `{ "type": "chat", ... }`. After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
 
 Without `since` there is no replay: you get `live`, then new balls. To reconnect, open a new socket with the last `seq` you received. Ignore message types that you do not know, because later steps add more.
 
@@ -132,9 +146,3 @@ A bad request is refused before the socket opens: `400` for a bad `since`, `404`
 | 401 | The token is missing, invalid or expired |
 | 404 | No such API route |
 | 500 | Unexpected error. Details are logged, not returned |
-
-## Planned (from the brief, not built yet)
-
-| Method | Path | Body | Access | Step |
-|---|---|---|---|---|
-| POST | `/api/matches/:id/ask` | `{question}` | To be decided | 8 |
