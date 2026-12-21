@@ -1,5 +1,6 @@
 // Connects many fans to a running server and checks every ball reaches all of them.
 //   npm run test:load -- --url https://your-live-link --clients 50 --seconds 60
+// To test two servers, give both links with a comma: --url http://localhost:4000,http://localhost:4001
 // Halfway through, a fifth of them drop out for 6 seconds and return with their last seq.
 import { parseArgs } from 'node:util';
 import { WebSocket } from 'ws';
@@ -13,14 +14,14 @@ const { values } = parseArgs({
 });
 const clients = Number(values.clients);
 const seconds = Number(values.seconds);
-const base = values.url.replace(/\/$/, '');
-const wsUrl = `${base.replace(/^http/, 'ws')}/ws?matchId=demo`;
+const bases = values.url.split(',').map((url) => url.trim().replace(/\/$/, ''));
+const [base] = bases;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const { matches } = await (await fetch(`${base}/api/matches`)).json();
 const startSeq = matches.find((m) => m.id === 'demo').seq;
 
-const fans = Array.from({ length: clients }, () => ({ seqs: [], leaving: false }));
+const fans = Array.from({ length: clients }, (_, i) => ({ seqs: [], leaving: false, server: i % bases.length }));
 const arrivals = new Map(); // seq -> when each live fan received it
 const problems = [];
 
@@ -28,6 +29,7 @@ function connect(fan) {
   return new Promise((resolve) => {
     fan.leaving = false;
     let live = false;
+    const wsUrl = `${bases[fan.server].replace(/^http/, 'ws')}/ws?matchId=demo`;
     fan.ws = new WebSocket(`${wsUrl}&since=${fan.seqs.at(-1) ?? startSeq}`);
     fan.ws.on('error', (err) => problems.push(`connection error: ${err.message}`));
     fan.ws.on('close', (code) => {
@@ -54,11 +56,14 @@ const leave = (fan) => {
   fan.ws.close();
 };
 
-console.log(`${clients} fans, ${seconds} s, ${base}`);
+console.log(`${clients} fans, ${seconds} s, ${bases.join(' and ')}`);
 await Promise.all(fans.map(connect));
 await pause((seconds * 1000) / 2);
 const dropped = fans.slice(0, Math.ceil(clients / 5));
-dropped.forEach(leave);
+dropped.forEach((fan) => {
+  leave(fan);
+  fan.server = (fan.server + 1) % bases.length; // with two servers, come back on the other one
+});
 await pause(6000);
 await Promise.all(dropped.map(connect));
 await pause((seconds * 1000) / 2 - 6000);
