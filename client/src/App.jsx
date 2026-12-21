@@ -96,7 +96,7 @@ export function App() {
 }
 
 function Match({ state, store }) {
-  const { match, balls, lines, connection, lastResult, leaderboard, chat, chatError } = state;
+  const { match, balls, lines, summaries, connection, lastResult, leaderboard, chat, chatError } = state;
   const [chosen, setChosen] = useState('live');
   const card = useMemo(() => scorecardOf(match), [match]);
   // Wide screens show the feed all the time, with the other tabs beside it.
@@ -106,11 +106,11 @@ function Match({ state, store }) {
   const active = wide && chosen === 'live' ? 'predict' : chosen;
 
   const board = <Board card={card} compact={!wide && (active !== 'live' || short)} />;
-  const feed = <Feed balls={balls} lines={lines} lastResult={lastResult} runId={match.runId} />;
+  const feed = <Feed balls={balls} lines={lines} summaries={summaries} lastResult={lastResult} runId={match.runId} />;
   const panels = (
     <>
       <TabPanel id="card" active={active === 'card'} scrolls>
-        <Scorecard card={card} />
+        <Scorecard card={card} summaries={summaries} />
       </TabPanel>
       <TabPanel id="predict" active={active === 'predict'}>
         <Predict matchId={MATCH_ID} match={match} card={card} leaderboard={leaderboard} isLive={connection === 'live'} />

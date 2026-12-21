@@ -16,6 +16,7 @@ export const EMPTY = {
   lines: {}, // commentary by seq, for lines that arrive apart from their ball
   lastResult: null,
   leaderboard: null,
+  summaries: [], // innings summaries, newest first
   chat: null, // null until it has loaded
   chatError: null,
   outOfStep: false, // a ball did not fit, so the match must be loaded again
@@ -48,11 +49,20 @@ export function receive(state, message) {
     }
     case 'leaderboard':
       return { ...state, leaderboard: message };
+    case 'summary':
+      return { ...state, summaries: mergeSummaries(state.summaries, [message]) };
     case 'chat':
       return { ...state, chat: mergeChat(state.chat ?? [], [message]) };
     default:
       return state;
   }
+}
+
+const summaryKey = ({ runId, innings }) => `${runId}-${innings}`;
+
+function mergeSummaries(current, incoming) {
+  const byKey = new Map([...current, ...incoming].map((summary) => [summaryKey(summary), summary]));
+  return [...byKey.values()].sort((a, b) => b.runId - a.runId || b.innings - a.innings).slice(0, 4);
 }
 
 export function mergeChat(current, incoming) {
@@ -98,6 +108,14 @@ export function createMatchStore(matchId) {
     }
   }
 
+  // Extra to the match, so a failure is not worth an error on the screen.
+  async function loadSummaries(run) {
+    const loaded = await api(`/matches/${matchId}/summaries`).catch(() => null);
+    if (loaded && run === running) {
+      set({ ...state, summaries: mergeSummaries(state.summaries, loaded.summaries) });
+    }
+  }
+
   async function start() {
     halt();
     const run = running;
@@ -125,8 +143,11 @@ export function createMatchStore(matchId) {
         onMessage,
         onStatus: (connection) => {
           set({ ...state, connection });
-          // The socket replays balls but not chat, so fetch chat after every connect.
-          if (connection === 'live') loadChat(run);
+          // The socket replays only balls, so fetch the rest after every connect.
+          if (connection === 'live') {
+            loadChat(run);
+            loadSummaries(run);
+          }
         },
       });
     } catch (err) {

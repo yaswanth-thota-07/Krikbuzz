@@ -1,4 +1,5 @@
 import { BallMark } from './BallMark.jsx';
+import { InningsSummary } from './InningsSummary.jsx';
 
 const headline = (ball) => {
   if (ball.wicket) return `Wicket: ${ball.wicket.playerOut}`;
@@ -18,7 +19,7 @@ function OverEnd({ ball }) {
   );
 }
 
-export function Feed({ balls, lines, lastResult, runId }) {
+export function Feed({ balls, lines, summaries = [], lastResult, runId }) {
   const previous = lastResult && lastResult.runId < runId ? lastResult : null;
   return (
     <div>
@@ -28,7 +29,12 @@ export function Feed({ balls, lines, lastResult, runId }) {
       ) : (
         <ol className="divide-y divide-line">
           {balls.map((ball) => (
-            <FeedBall key={ball.seq} ball={ball} line={lines[ball.seq] ?? ball.commentary} />
+            <FeedBall
+              key={ball.seq}
+              ball={ball}
+              line={lines[ball.seq] ?? ball.commentary}
+              summary={ball.inningsComplete && summaries.find((s) => s.runId === ball.runId && s.innings === ball.innings)}
+            />
           ))}
         </ol>
       )}
@@ -36,12 +42,17 @@ export function Feed({ balls, lines, lastResult, runId }) {
   );
 }
 
-function FeedBall({ ball, line }) {
+function FeedBall({ ball, line, summary }) {
   const title = headline(ball);
   return (
     <>
       {ball.result && (
         <li className="bg-marigold px-4 py-3 text-lg font-bold">{ball.result.text}</li>
+      )}
+      {summary && (
+        <li className="px-4 py-4">
+          <InningsSummary summary={summary} />
+        </li>
       )}
       {(ball.overComplete || ball.inningsComplete) && <OverEnd ball={ball} />}
       <li className="grid grid-cols-[2.75rem_2.25rem_1fr] items-start gap-x-2 px-4 py-3">
