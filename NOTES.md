@@ -92,3 +92,35 @@ Reading the missed balls first and joining afterwards would lose any ball bowled
 
 **Checked by me**
 - _Fill this in yourself. Try turning off your Wi-Fi during a match once step 4 gives you a screen._
+
+## Step 4: predictions and leaderboard (21 Dec)
+
+This was planned as step 5. It moved ahead of the UI.
+
+**Decisions**
+- The lock is checked against the match in memory, not against a clock. An over is locked by its first ball, even if that is a wide.
+- One prediction per fan per over is a unique index in the database. Checking first and saving after would let a double tap through.
+- The index includes `runId`, because "innings 1, over 5" comes round again every time the demo match loops.
+- "3 for the next one" in the brief is read as a neighbouring bucket: for an 8-run over, both `0-5` and `11+` earn 3.
+- Scoring uses one update per bucket, so it takes three updates whether 10 or 100,000 fans predicted.
+- Points are set, not added, and only on pending predictions, so scoring an over twice changes nothing. Total points are always summed from the predictions.
+- If the server stops before scoring an over, it is scored at the next start. If the database fails, it is tried again after the next over.
+- The leaderboard is kept in memory, because every fan asks for it and it changes once an over.
+- The leaderboard is per match. The last final table stays up until someone scores in the new match, so it is rarely empty.
+- Fans can predict any over that has not started, not only the very next one. The screen will offer the next one.
+
+**Known limits**
+- The first over of a match can only be predicted in the 2.5 s gap before it, because the contract has no field for "next match".
+- While two servers overlap during a deploy, the one that follows can lock an over up to 2.5 s late.
+
+**How it was checked**
+- Three whole matches with a prediction for every over, each score compared with a recount of the stored balls.
+- Broke the rules in four ways (late lock, wide not locking, wrong neighbour points, no cancelling). The tests failed each time.
+- One full round on a running server with three fans, using in-memory storage.
+- The MongoDB store must pass the same checks as the in-memory one (`predictionStoreRules.js`). That part needs `npm test` on a real machine.
+
+**AI use**
+- Code, tests and docs written with Claude. No AI runs inside this feature: points must be exact.
+
+**Checked by me**
+- _Fill this in yourself._

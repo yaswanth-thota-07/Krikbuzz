@@ -17,7 +17,7 @@ The arrows show what happens to each ball. Parts marked with a step number are p
 ```
 simulator -> save ball with next seq -> WebSocket hub -> every fan
                       |-> scorecard
-                      |-> lock and score predictions (5)
+                      |-> lock and score predictions
                       '-> AI commentary queue (7), sent later as its own message
 ```
 
@@ -29,11 +29,11 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 | `server/src/middleware` | auth, roles, errors |
 | `server/src/lib` | passwords, tokens, input schemas |
 | `server/src/scripts` | one-off commands such as the admin seed |
-| `server/src/engine` | simulator and scorecard: pure logic, no database or network |
-| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access |
+| `server/src/engine` | simulator, scorecard and prediction rules: pure logic, no database or network |
+| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions |
 | `server/src/realtime` | WebSocket hub and replay |
 | `server/src/ai` | LLM provider, commentary, ask, moderation |
-| `server/tests` | `unit`, `contract`, `load`; `helpers/memoryStore.js` replaces MongoDB in most match tests |
+| `server/tests` | `unit`, `contract`, `load`; `helpers/memory*.js` replace MongoDB in most match tests |
 | `client/src` | `pages`, `components`, `hooks`, `api` |
 
 `app.js` builds the Express app without opening a port, so tests can import it. `index.js` starts it.
@@ -49,6 +49,7 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 8. Secrets live in `.env` only.
 9. The scorecard is always rebuilt from balls. Change the rules only in `engine/scorecard.js`, with a test.
 10. A fan joins the room before their replay starts, and live balls are held until it ends. Changing that order loses balls.
+11. Prediction points are set, never added to, and only on `pending` predictions, so scoring twice is harmless.
 
 ## Conventions
 - Plain JavaScript, ES modules, Zod for input validation

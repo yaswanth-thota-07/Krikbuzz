@@ -26,11 +26,13 @@
 - [x] 50-client load test script, passing locally
 - [ ] Run the load test against the live link
 
-## Step 4: M7 Basic mobile UI
-- [ ] Login, scoreboard, ball feed, connection status, reconnect
+## Step 4: M4 Predictions
+- [x] Server lock, unique index, scoring, live leaderboard
+- [ ] Run the tests against real MongoDB (`npm test`)
 
-## Step 5: M4 Predictions
-- [ ] Server lock, unique index, scoring, live leaderboard
+## Step 5: M7 Basic mobile UI
+- [ ] Login, scoreboard, ball feed, connection status, reconnect
+- [ ] Prediction buttons and leaderboard
 
 ## Step 6: M5 Chat
 - [ ] Realtime chat, rate limit (429), moderation (422)
