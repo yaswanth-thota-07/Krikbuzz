@@ -52,6 +52,10 @@ export function createMongoStore(matchId, name) {
       await MatchRun.updateOne({ matchId, runId }, { $set: { result, innings } }, { upsert: true });
     },
 
+    async run(runId) {
+      return MatchRun.findOne({ matchId, runId }).select('-_id runId result innings').lean();
+    },
+
     async lastResult() {
       const run = await MatchRun.findOne({ matchId }).sort({ runId: -1 }).lean();
       return run ? { runId: run.runId, ...run.result } : null;

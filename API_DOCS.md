@@ -60,12 +60,42 @@ Body, all optional: `{ "balls": 1-36, "outcome": "six" }`. Outcomes: `dot`, `one
 Returns `200` with `{ "balls": [...] }`.
 Errors: `400` invalid body, `401` not logged in, `403` not an admin, `404` unknown match.
 
+### POST /api/matches/:id/predictions
+Needs a token. Body: `{ "innings": 1-2, "over": 1-20, "bucket": "0-5" | "6-10" | "11+" }`.
+
+- Any over of the current match that has not started can be predicted. It locks on its first ball, even a wide.
+- One prediction per fan per over. It cannot be changed.
+- In the short gap between two matches, predictions are for the match about to start.
+
+Returns `201`:
+```json
+{ "prediction": { "runId": 1, "innings": 1, "over": 3, "bucket": "6-10", "status": "pending", "runs": null, "points": 0 } }
+```
+Errors: `400` invalid body, `401` not logged in, `404` unknown match, `409` over already started or already predicted.
+
+**Points:** 10 for the right bucket, 3 for a neighbouring bucket, 0 otherwise. Runs include extras. An over cut short by the end of an innings is scored on the runs it had. If an over never starts, its prediction becomes `void` with 0 points.
+
+### GET /api/matches/:id/predictions
+Needs a token. Returns `200` with the fan's own predictions for this match, and `next`, the over to predict now (`null` during the last over of a match):
+```json
+{ "runId": 1, "next": { "runId": 1, "innings": 1, "over": 4 }, "predictions": [...] }
+```
+
+### GET /api/matches/:id/leaderboard
+No auth. Returns `200` with the top 50. Fans level on points and correct answers share a rank.
+```json
+{ "runId": 1, "final": false, "leaderboard": [{ "rank": 1, "userId": "...", "name": "Asha", "points": 10, "correct": 1, "predictions": 1 }] }
+```
+The table covers one match. When a new match starts, the last final table stays, with `"final": true`, until someone scores.
+
 ### WebSocket /ws?matchId=<id>&since=<seq>
 No auth. `since` is the `seq` of the last ball you have.
 
 1. The server sends every ball after `since`, in order. Each is the same JSON object as in `GET /balls`.
 2. It sends `{ "type": "live", "matchId": "demo", "seq": 120 }`: you are up to date.
 3. It sends each new ball as it is bowled.
+
+After each over it also sends `{ "type": "leaderboard", ... }` with the same fields as `GET /leaderboard`.
 
 Without `since` there is no replay: you get `live`, then new balls. To reconnect, open a new socket with the last `seq` you received. Ignore message types that you do not know, because later steps add more.
 
@@ -95,7 +125,5 @@ A bad request is refused before the socket opens: `400` for a bad `since`, `404`
 
 | Method | Path | Body | Access | Step |
 |---|---|---|---|---|
-| POST | `/api/matches/:id/predictions` | `{innings, over, bucket}` | Fan | 5 |
-| GET | `/api/matches/:id/leaderboard` | | Public | 5 |
 | POST | `/api/matches/:id/chat` | `{text}` | Fan | 6 |
 | POST | `/api/matches/:id/ask` | `{question}` | To be decided | 8 |

@@ -25,6 +25,7 @@ export function createMemoryStore() {
     ballsSince: (seq) => stream((b) => b.seq > seq),
     ballsOfRun: (runId) => stream((b) => b.runId === runId),
     saveRun: async (run) => void runs.set(run.runId, structuredClone(run)),
+    run: async (runId) => structuredClone(runs.get(runId) ?? null),
     async lastResult() {
       const run = [...runs.values()].at(-1);
       return run ? { runId: run.runId, ...run.result } : null;

@@ -163,6 +163,11 @@ export class LiveMatch extends EventEmitter {
     };
   }
 
+  // The scorecard of the current run or an earlier one. Null if it was never saved.
+  async cardOfRun(runId) {
+    return runId === this.match.runId ? scorecardOf(this.match) : this.#store.run(runId);
+  }
+
   ballsSince(seq) {
     return this.#store.ballsSince(seq);
   }

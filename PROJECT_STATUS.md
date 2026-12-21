@@ -7,9 +7,9 @@ Last updated: 21 Dec 2026
 | 0 | Project structure, docs, health check | Code done, deployment pending |
 | 1 | M1 Auth and roles | Merged; not yet run against real MongoDB |
 | 2 | M2 Simulator and scorecard | Merged; not yet run against real MongoDB |
-| 3 | M3 Realtime and replay | Code done; run the load test on the live link after deploying |
-| 4 | M7 Basic mobile UI | Not started |
-| 5 | M4 Predictions and leaderboard | Not started |
+| 3 | M3 Realtime and replay | Merged; run the load test on the live link after deploying |
+| 4 | M4 Predictions and leaderboard | Server done, screen comes in step 5; run `npm test` against real MongoDB |
+| 5 | M7 Basic mobile UI | Not started |
 | 6 | M5 Fan chat | Not started |
 | 7 | M6a AI commentary | Not started |
 | 8 | M6b Ask the match | Not started |
@@ -29,6 +29,8 @@ Last updated: 21 Dec 2026
 - `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/balls?since=`
 - WebSocket feed at `/ws`: live balls, and replay of missed balls after a reconnect
 - Browser client that reconnects by itself (`client/src/api/matchSocket.js`), not yet used by a page
+- Predictions: locked by the first ball of the over, one per fan per over, scored after it
+- Leaderboard over HTTP, and sent to every fan after each over
 
 ## Live link
 Not deployed yet.
