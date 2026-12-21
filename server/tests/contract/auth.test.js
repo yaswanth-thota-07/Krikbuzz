@@ -61,6 +61,7 @@ describe('POST /api/auth/signup', () => {
     ['a short password', { ...fan, password: 'short' }],
     ['a password over 72 bytes', { ...fan, password: 'a'.repeat(73) }],
     ['a blank name', { ...fan, name: '  ' }],
+    ['an abusive name', { ...fan, name: 'Ch*tiya' }],
     ['an empty body', {}],
   ])('returns 400 for %s', async (_label, body) => {
     expect((await signup(body)).status).toBe(400);
