@@ -5,11 +5,13 @@
 - [ ] Deploy and check `/api/health` on the live link
 
 ## Step 1: M1 Auth and roles
-- [ ] User model with a unique email
-- [ ] Signup and login with bcrypt and JWT
-- [ ] `requireAuth` and `requireAdmin` middleware
-- [ ] Admin seed script
-- [ ] Contract tests: 401, 403, 409, and signup ignoring `role`
+- [x] User model with a unique email
+- [x] Signup and login with bcrypt and JWT
+- [x] `requireAuth` and `requireAdmin` middleware
+- [x] Admin seed script
+- [x] Contract tests: 401, 403, 409, and signup ignoring `role`
+- [ ] Run the tests against real MongoDB (`npm test`)
+- [ ] Set `MONGODB_URI` and `JWT_SECRET` on the host, and run `npm run seed:admin`
 
 ## Step 2: M2 Simulator and scorecard
 - [ ] Scorecard logic with unit tests

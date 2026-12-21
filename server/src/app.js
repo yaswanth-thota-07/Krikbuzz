@@ -3,7 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { matchesRouter } from './routes/matches.js';
 
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
@@ -11,9 +13,13 @@ const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // The host puts one proxy in front of us. Trust it, so req.ip is the real visitor.
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '20kb' }));
 
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/matches', matchesRouter);
   app.use('/api', notFound);
 
   // One server serves both the API and the built React app.

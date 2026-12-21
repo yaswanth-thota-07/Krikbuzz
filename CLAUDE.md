@@ -7,6 +7,7 @@ Solo entry for the India AI Open Challenge, Round 2.
 - `npm install` installs the server and client together (npm workspaces)
 - `npm run dev` runs the API on :4000 and the web client on :5173
 - `npm test` runs the server tests
+- `npm run seed:admin` creates the admin from the `ADMIN_*` values in `.env`
 - `npm run build` builds the client; `npm start` serves the API and client on one port
 
 ## Architecture
@@ -25,6 +26,8 @@ simulator (2) -> save ball with next seq (2) -> WebSocket hub (3) -> every fan
 | `server/src/models` | Mongoose models |
 | `server/src/routes` | HTTP endpoints |
 | `server/src/middleware` | auth, roles, errors |
+| `server/src/lib` | passwords, tokens, input schemas |
+| `server/src/scripts` | one-off commands such as the admin seed |
 | `server/src/engine` | simulator and scorecard: pure logic, no database or network |
 | `server/src/realtime` | WebSocket hub and replay |
 | `server/src/ai` | LLM provider, commentary, ask, moderation |

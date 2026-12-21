@@ -11,15 +11,23 @@ Needs Node 22.12 or newer.
 ```bash
 npm install
 cp .env.example .env
+```
+
+Fill in `MONGODB_URI` and `JWT_SECRET` in `.env`; the file explains each value. Then:
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:5173. The database is optional until step 1.
+Open http://localhost:5173.
+
+To create an admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and run `npm run seed:admin`.
 
 ## Test
 ```bash
 npm test
 ```
+Tests use a temporary MongoDB, never the one in `.env`. The first run downloads it, so it takes longer.
 
 ## Deploy
 Use an always-on Node host, because the simulator and WebSockets need a process that never sleeps.
@@ -29,7 +37,7 @@ Use an always-on Node host, because the simulator and WebSockets need a process 
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/api/health` |
-| Environment | `NODE_ENV=production`, `MONGODB_URI` |
+| Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` |
 
 The host normally sets `PORT` itself.
 
