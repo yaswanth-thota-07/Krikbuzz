@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import express from 'express';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { createAlertsRouter } from './routes/alerts.js';
 import { createAskRouter } from './routes/ask.js';
 import { authRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
@@ -22,6 +23,7 @@ export function createApp({
   chats = new Map(),
   asks = new Map(),
   summaries = new Map(),
+  alerts = new Map(),
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -37,13 +39,23 @@ export function createApp({
   app.use('/api/matches', createChatRouter(chats));
   app.use('/api/matches', createAskRouter(asks));
   app.use('/api/matches', createSummariesRouter(summaries));
+  app.use('/api/matches', createAlertsRouter(alerts));
   app.use('/api', notFound);
 
   // One server serves both the API and the built React app.
   if (existsSync(clientDist)) {
-    app.use(express.static(clientDist));
+    app.use(
+      express.static(clientDist, {
+        setHeaders(res, file) {
+          // Names in /assets change with their content, so they can be kept for good. The
+          // page and the service worker must be checked every time, or updates would not arrive.
+          const lasting = path.dirname(file).endsWith('assets');
+          res.set('Cache-Control', lasting ? 'public, max-age=31536000, immutable' : 'no-cache');
+        },
+      }),
+    );
     app.get('/{*path}', (_req, res) => {
-      res.sendFile(path.join(clientDist, 'index.html'));
+      res.set('Cache-Control', 'no-cache').sendFile(path.join(clientDist, 'index.html'), { cacheControl: false });
     });
   }
 

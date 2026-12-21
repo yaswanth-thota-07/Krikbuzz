@@ -10,7 +10,8 @@
     "seed:admin": "node src/scripts/seedAdmin.js",
     "test:load": "node tests/load/fanout.js",
     "check:moderation": "node src/scripts/checkModeration.js",
-    "check:ai": "node src/scripts/checkAi.js"
+    "check:ai": "node src/scripts/checkAi.js",
+    "keys:push": "web-push generate-vapid-keys"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -21,6 +22,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
     "redis": "^6.4.0",
+    "web-push": "^4.0.0",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
