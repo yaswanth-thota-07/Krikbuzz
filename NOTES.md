@@ -222,3 +222,38 @@ This was planned as step 5. It moved ahead of the UI.
 
 **Checked by me**
 - _Fill this in yourself: which phone did you try, and what would you change?_
+
+## Step 8: two servers with Redis, G1 (21 Dec)
+
+**How it works**
+- Each server has its own fans. When a server bowls a ball, it saves it, tells its own fans and publishes it to Redis. The other server hears it and tells its fans.
+- Chat messages and commentary travel the same way.
+- Both servers run the match clock. After hearing a ball, a server waits 2.8 s instead of 2.5 s, so it steps in only if the other goes quiet. There is no elected leader to manage.
+- If both try to bowl the same ball, the unique `seq` in MongoDB lets only one save succeed. The other follows.
+
+**Decisions**
+- Redis is never the source of truth. Pub/sub does not repeat a lost message, so a server that notices a gap in `seq` reads the missing balls from MongoDB.
+- If Redis goes down, the servers find each other's balls through the database, about 0.3 s late.
+- The chat limit is counted inside Redis in one step, so a fan cannot send 5 messages to each server. If Redis is down or slow, each server counts alone.
+- Only the server that bowled a ball asks the AI for its line, so two servers do not double the cost.
+- Each server scores predictions itself. Scoring twice changes nothing.
+
+**What went wrong**
+- In review: a timer firing just as a ball arrived from the other server could bowl the next one too early. A frozen Redis could have held up chat. Both are fixed.
+
+**Known limits**
+- While Redis is down, a chat message reaches only the fans on the same server. The others see it when their chat loads again.
+- The limits on failed logins and on questions are still counted per server.
+- Redis itself sends every message to every server. For very many servers, matches would need to be split between them.
+
+**How it was checked**
+- 50 fans split across two servers with a real Redis: slowest ball 9 ms.
+- Redis stopped and started again during a test: no ball lost, slowest 304 ms.
+- One server stopped: the other took over. The longest gap between balls was 2.8 s.
+- These servers shared in-memory storage. Two servers on a real MongoDB have not been tried yet.
+
+**AI use**
+- Code, tests and docs written with Claude. No AI runs inside this feature.
+
+**Checked by me**
+- _Fill this in yourself: run two servers, stop one, and watch the other._

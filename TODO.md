@@ -48,7 +48,8 @@
 - [ ] Try it on a real phone, and with TalkBack or VoiceOver
 
 ## Step 8: Good to have
-- [ ] G1 Redis across 2 instances (today a second instance follows the first up to 2.5 s late)
+- [x] G1 Redis across 2 instances
+- [ ] Optional: run 2 instances on the live host with `REDIS_URL`
 - [ ] G2 innings summary with 3 highlights
 
 ## Step 9: Testing
