@@ -6,7 +6,8 @@ Solo entry for the India AI Open Challenge, Round 2.
 ## Commands
 - `npm install` installs the server and client together (npm workspaces)
 - `npm run dev` runs the API on :4000 and the web client on :5173
-- `npm test` runs the server tests
+- `npm test` runs the server and client tests
+- `npm run test:load -- --url <url> --clients 50 --seconds 60` checks a running server
 - `npm run seed:admin` creates the admin from the `ADMIN_*` values in `.env`
 - `npm run build` builds the client; `npm start` serves the API and client on one port
 
@@ -14,7 +15,7 @@ Solo entry for the India AI Open Challenge, Round 2.
 The arrows show what happens to each ball. Parts marked with a step number are planned, not built.
 
 ```
-simulator -> save ball with next seq -> WebSocket hub (3) -> every fan
+simulator -> save ball with next seq -> WebSocket hub -> every fan
                       |-> scorecard
                       |-> lock and score predictions (5)
                       '-> AI commentary queue (7), sent later as its own message
@@ -46,8 +47,8 @@ simulator -> save ball with next seq -> WebSocket hub (3) -> every fan
 6. Roles, prediction locks and rate limits are enforced on the server.
 7. Overs count legal balls only. Store balls as an integer; format as `4.3` only for display.
 8. Secrets live in `.env` only.
-
 9. The scorecard is always rebuilt from balls. Change the rules only in `engine/scorecard.js`, with a test.
+10. A fan joins the room before their replay starts, and live balls are held until it ends. Changing that order loses balls.
 
 ## Conventions
 - Plain JavaScript, ES modules, Zod for input validation

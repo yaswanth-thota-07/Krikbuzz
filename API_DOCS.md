@@ -60,6 +60,26 @@ Body, all optional: `{ "balls": 1-36, "outcome": "six" }`. Outcomes: `dot`, `one
 Returns `200` with `{ "balls": [...] }`.
 Errors: `400` invalid body, `401` not logged in, `403` not an admin, `404` unknown match.
 
+### WebSocket /ws?matchId=<id>&since=<seq>
+No auth. `since` is the `seq` of the last ball you have.
+
+1. The server sends every ball after `since`, in order. Each is the same JSON object as in `GET /balls`.
+2. It sends `{ "type": "live", "matchId": "demo", "seq": 120 }`: you are up to date.
+3. It sends each new ball as it is bowled.
+
+Without `since` there is no replay: you get `live`, then new balls. To reconnect, open a new socket with the last `seq` you received. Ignore message types that you do not know, because later steps add more.
+
+If `since` is older than the 24 hours of stored balls, the replay starts at the oldest ball there is.
+
+A bad request is refused before the socket opens: `400` for a bad `since`, `404` for an unknown match.
+
+| Close code | Meaning (reconnect with your last `seq` in every case) |
+|---|---|
+| 1001 | The server is restarting |
+| 1006 | The connection dropped, or the client was too slow or stopped answering pings |
+| 1011 | The replay failed |
+| 1012 | The server itself missed a ball |
+
 ### Sending the token
 `Authorization: Bearer <token>`. Tokens last 7 days.
 
@@ -75,7 +95,6 @@ Errors: `400` invalid body, `401` not logged in, `403` not an admin, `404` unkno
 
 | Method | Path | Body | Access | Step |
 |---|---|---|---|---|
-| WS | `/ws?matchId=<id>&since=<seq>` | | Public | 3 |
 | POST | `/api/matches/:id/predictions` | `{innings, over, bucket}` | Fan | 5 |
 | GET | `/api/matches/:id/leaderboard` | | Public | 5 |
 | POST | `/api/matches/:id/chat` | `{text}` | Fan | 6 |

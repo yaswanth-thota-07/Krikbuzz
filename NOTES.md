@@ -59,3 +59,36 @@ A running log for the walkthrough: decisions, what broke, and where AI was used 
 
 **Checked by me**
 - _Fill this in yourself._
+
+## Step 3: realtime and replay (21 Dec)
+
+**How a reconnecting fan gets missed balls**
+1. The browser remembers the `seq` of the last ball it saw and sends it as `since`.
+2. The server adds the fan to the room first, and holds new balls for them.
+3. It sends the missed balls in order, then the held ones, skipping any already sent.
+4. It sends `live`, and new balls flow directly.
+
+Reading the missed balls first and joining afterwards would lose any ball bowled in between.
+
+**Decisions**
+- The last 300 balls (about 12 minutes) are also kept in memory. If the network drops for thousands of fans, their reconnects do not all query the database.
+- A long replay is sent at the speed of the fan's network, so it cannot fill the server's memory.
+- A fan more than 1 MB behind is disconnected. They reconnect and replay, so they lose nothing.
+- Pings every 25 s find phones that vanished. The browser cannot see pings, so it reconnects if no message arrives for 10 s.
+- Reconnect waits grow and are partly random, so that fans do not all return in the same instant.
+- Each ball is turned into JSON once, not once per fan.
+
+**How it was checked**
+- Broke the code in three ways (not holding balls, joining after the replay, no duplicate check). The tests failed each time.
+- Load test on Claude's workspace, server and fans on one machine with an in-memory store: 50 fans, slowest ball 6 ms; 3,000 fans, slowest 133 ms, with 600 reconnecting. The live link will be slower because of the real network and database.
+- A full day of balls replayed to 10 fans at once, complete and in order.
+
+**Known limits**
+- One server sends every ball to every fan, so its CPU and network are what run out first as fans grow. G1 is the fix.
+- While two servers overlap during a deploy, one follows the other up to 2.5 s late.
+
+**AI use**
+- Code, tests and docs written with Claude. No AI runs inside this feature.
+
+**Checked by me**
+- _Fill this in yourself. Try turning off your Wi-Fi during a match once step 4 gives you a screen._

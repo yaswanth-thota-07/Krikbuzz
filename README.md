@@ -29,6 +29,11 @@ npm test
 ```
 Tests use a temporary MongoDB, never the one in `.env`. The first run downloads it, so it takes longer.
 
+To check a running server with 50 fans, some of whom drop out and return:
+```bash
+npm run test:load -- --url http://localhost:4000 --clients 50 --seconds 60
+```
+
 ## Deploy
 Use an always-on Node host, because the simulator and WebSockets need a process that never sleeps.
 
