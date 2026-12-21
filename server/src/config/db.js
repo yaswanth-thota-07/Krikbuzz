@@ -1,12 +1,13 @@
 import mongoose from 'mongoose';
 import { Ball } from '../models/Ball.js';
 import { MatchRun } from '../models/MatchRun.js';
+import { Prediction } from '../models/Prediction.js';
 import { User } from '../models/User.js';
 
 export async function connectDb(uri) {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
-  // Wait for the unique indexes: they block duplicate emails and duplicate balls.
-  await Promise.all([User.init(), Ball.init(), MatchRun.init()]);
+  // Wait for the unique indexes: they block duplicate emails, balls and predictions.
+  await Promise.all([User.init(), Ball.init(), MatchRun.init(), Prediction.init()]);
   console.log('MongoDB connected');
 }
 
