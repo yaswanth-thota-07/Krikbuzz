@@ -14,10 +14,11 @@
 - [ ] Set `MONGODB_URI` and `JWT_SECRET` on the host, and run `npm run seed:admin`
 
 ## Step 2: M2 Simulator and scorecard
-- [ ] Scorecard logic with unit tests
-- [ ] Simulator: one ball every 2.5 s, two innings, looping, resumes after a restart
-- [ ] Match and ball endpoints
-- [ ] Decide how long full ball data is kept
+- [x] Scorecard logic with unit tests
+- [x] Simulator: one ball every 2.5 s, two innings, looping, resumes after a restart
+- [x] Match and ball endpoints
+- [ ] Confirm how long full ball data is kept (now 24 hours, `BALL_RETENTION_HOURS`)
+- [ ] Run the tests against real MongoDB (`npm test`)
 
 ## Step 3: M3 Realtime
 - [ ] WebSocket hub and heartbeat
@@ -50,4 +51,4 @@
 - [ ] Voice Ask the match
 - [ ] G2 innings summary
 - [ ] Push notifications for wickets
-- [ ] G1 Redis across 2 instances
+- [ ] G1 Redis across 2 instances (today a second instance follows the first up to 2.5 s late)

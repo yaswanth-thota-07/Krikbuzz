@@ -28,8 +28,37 @@ Errors: `400` missing field, `401` wrong email or password, `429` after 10 faile
 ### GET /api/auth/me
 Needs a token. Returns `200` with `{ "user": {...} }`. Lets the client restore a session.
 
+### GET /api/matches
+No auth. Returns `200` with `{ "matches": [...] }`. Each match has `id`, `name`, `status`, `seq`, `runId`, `teams`, `innings`, `battingTeam`, `score` and `lastResult`.
+
+### GET /api/matches/:id
+No auth. Returns `200` with `{ "match": {...} }`: the fields above plus `scorecard`, which holds batting, bowling, extras, this over, target and required run rate for each innings.
+
+### GET /api/matches/:id/balls?since=<seq>
+No auth. Returns every stored ball with a `seq` greater than `since`, oldest first. `since` defaults to 0. Balls are kept for 24 hours (`BALL_RETENTION_HOURS`).
+
+```json
+{ "balls": [{
+  "type": "ball", "matchId": "demo", "seq": 34566, "runId": 145,
+  "innings": 1, "over": 12, "ball": 4,
+  "battingTeam": "Coastal Comets", "batter": "Nikhil Sorab", "nonStriker": "Rehan Qadri", "bowler": "Omkar Phadke",
+  "runsBat": 0, "extras": 4, "extraType": "legbye", "runs": 4, "legal": true, "label": "4lb", "wicket": null,
+  "score": { "runs": 111, "wickets": 2, "balls": 70, "overs": "11.4", "runRate": 9.51 },
+  "overComplete": false, "inningsComplete": false, "result": null, "at": "2026-12-21T07:56:54.077Z"
+}] }
+```
+- `seq` increases by 1 per ball and never resets. `runId` increases each time the demo match starts again.
+- `over` counts from 1. A wide or no-ball does not use up its `ball` number.
+- `extraType` is `wide`, `noball`, `bye`, `legbye` or `null`.
+- `wicket` is `null` or `{ "kind", "playerOut", "fielder" }`.
+
+Errors: `400` if `since` is not a whole number of 0 or more, `404` unknown match.
+
 ### POST /api/matches/:id/simulate
-Admin only. Errors: `401` not logged in, `403` not an admin, `501` until step 2 builds the simulator.
+Admin only. Bowls extra balls at once, for demos. The match never pauses.
+Body, all optional: `{ "balls": 1-36, "outcome": "six" }`. Outcomes: `dot`, `one`, `two`, `three`, `four`, `six`, `wicket`, `wide`, `noball`, `bye`, `legbye`.
+Returns `200` with `{ "balls": [...] }`.
+Errors: `400` invalid body, `401` not logged in, `403` not an admin, `404` unknown match.
 
 ### Sending the token
 `Authorization: Bearer <token>`. Tokens last 7 days.
@@ -46,9 +75,6 @@ Admin only. Errors: `401` not logged in, `403` not an admin, `501` until step 2 
 
 | Method | Path | Body | Access | Step |
 |---|---|---|---|---|
-| GET | `/api/matches` | | Public | 2 |
-| GET | `/api/matches/:id/balls?since=<seq>` | | Public | 2 |
-| POST | `/api/matches/:id/simulate` | To be decided | Admin | 2 |
 | WS | `/ws?matchId=<id>&since=<seq>` | | Public | 3 |
 | POST | `/api/matches/:id/predictions` | `{innings, over, bucket}` | Fan | 5 |
 | GET | `/api/matches/:id/leaderboard` | | Public | 5 |
