@@ -9,9 +9,9 @@ Last updated: 21 Dec 2026
 | 2 | M2 Simulator and scorecard | Merged; not yet run against real MongoDB |
 | 3 | M3 Realtime and replay | Merged; run the load test on the live link after deploying |
 | 4 | M4 Predictions and leaderboard | Merged; not yet run against real MongoDB |
-| 5 | M5 Fan chat | Server done; run `npm test` and `npm run check:moderation` |
-| 6 | M6 AI commentary and Ask the match | Server done; run `npm test` and `npm run check:ai` |
-| 7 | M7 Mobile screen for every feature | Not started |
+| 5 | M5 Fan chat | Merged; run `npm test` and `npm run check:moderation` |
+| 6 | M6 AI commentary and Ask the match | Merged; run `npm test` and `npm run check:ai` |
+| 7 | M7 Mobile screen for every feature | Code done; try it on a real phone |
 | 8 | G1 Two servers with Redis, G2 innings summary | Not started |
 | 9 | Full testing on the live link | Not started |
 | 10 | Bonus | Not started |
@@ -22,17 +22,17 @@ Last updated: 21 Dec 2026
 - Roles `fan` and `admin`, checked on the server; admins come only from `npm run seed:admin`
 - `POST /api/matches/:id/simulate` is admin only
 - JSON errors for unknown API routes and malformed JSON
-- Placeholder home page showing server status, with loading and error states
 - One server for both the API and the built client
 - Demo match: one ball every 2.5 s, two 20-over innings, looping, resumes after a restart
 - `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/balls?since=`
 - WebSocket feed at `/ws`: live balls, and replay of missed balls after a reconnect
-- Browser client that reconnects by itself (`client/src/api/matchSocket.js`), not yet used by a page
+- Browser client that reconnects by itself (`client/src/api/matchSocket.js`)
 - Predictions: locked by the first ball of the over, one per fan per over, scored after it
 - Leaderboard over HTTP, and sent to every fan after each over
 - Chat: 5 messages per 10 seconds, checked by a word list and then Gemini, sent to every fan
 - AI commentary for every ball, checked against the ball, with a plain line as backup
 - Ask the match: AI finds the topic, code calculates the answer, anything else is refused
+- Mobile-first screen for all of it: scoreboard, feed, scorecard, predictions, leaderboard, chat, ask and login
 
 ## Live link
 Not deployed yet.

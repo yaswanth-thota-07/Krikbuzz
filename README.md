@@ -1,6 +1,8 @@
 # Krikbuzz Live
 
 A mobile-first live cricket match centre with ball-by-ball updates, predictions, fan chat and grounded AI.
+![Live score, predictions and scorecard on a phone](docs/screens.png)
+
 **In progress:** see [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works today.
 
 **Stack:** MongoDB, Express, React (Vite), Node.js, Tailwind CSS

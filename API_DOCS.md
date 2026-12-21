@@ -32,7 +32,7 @@ Needs a token. Returns `200` with `{ "user": {...} }`. Lets the client restore a
 No auth. Returns `200` with `{ "matches": [...] }`. Each match has `id`, `name`, `status`, `seq`, `runId`, `teams`, `innings`, `battingTeam`, `score` and `lastResult`.
 
 ### GET /api/matches/:id
-No auth. Returns `200` with `{ "match": {...} }`: the fields above plus `scorecard`, which holds batting, bowling, extras, this over, target and required run rate for each innings.
+No auth. Returns `200` with `{ "match": {...} }`: the fields above plus `scorecard`, which holds batting, bowling, extras, this over, target and required run rate for each innings. It also has `state`, the raw match state that the web client adds new balls to.
 
 ### GET /api/matches/:id/balls?since=<seq>
 No auth. Returns every stored ball with a `seq` greater than `since`, oldest first. `since` defaults to 0. Balls are kept for 24 hours (`BALL_RETENTION_HOURS`).
