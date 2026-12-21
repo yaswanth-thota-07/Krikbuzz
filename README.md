@@ -27,6 +27,11 @@ For AI moderation, add a `GEMINI_API_KEY`. The app also runs without one.
 
 To create an admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and run `npm run seed:admin`.
 
+## Extras
+- **Wicket notifications:** run `npm run keys:push`, and copy the two keys and your address into the `VAPID_*` values in `.env`.
+- **Offline and notifications** work only in the built app: `npm run build`, then `npm start`, then http://localhost:4000. On a phone they need HTTPS. On an iPhone, add the app to the Home Screen first.
+- **Voice questions** appear in browsers with speech recognition, such as Chrome.
+
 ## Test
 ```bash
 npm test
@@ -63,7 +68,7 @@ Use an always-on Node host, because the simulator and WebSockets need a process 
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/api/health` |
-| Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`; `REDIS_URL` only for more than one server |
+| Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`; the three `VAPID_*` values for notifications; `REDIS_URL` only for more than one server |
 
 The host normally sets `PORT` itself.
 

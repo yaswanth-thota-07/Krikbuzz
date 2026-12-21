@@ -15,7 +15,7 @@ Last updated: 21 Dec 2026
 | 8 | G1 Two servers with Redis | Code done, tested with a real Redis |
 | 8 | G2 Innings summary | Code done; run `npm test` and `npm run check:ai` |
 | 9 | Full testing on the live link | Not started |
-| 10 | Bonus | Not started |
+| 10 | Bonus: wicket alerts, offline scorecard, voice questions | Code done; try each on a real phone over HTTPS |
 
 ## Working now
 - `GET /api/health`
@@ -36,6 +36,9 @@ Last updated: 21 Dec 2026
 - Mobile-first screen for all of it: scoreboard, feed, scorecard, predictions, leaderboard, chat, ask and login
 - Runs on one server, or on several joined by Redis (`REDIS_URL`)
 - AI innings summary with 3 highlights, in the feed and the scorecard
+- Wicket notifications for one match at a time (needs VAPID keys)
+- Installable app that opens the scorecard without a network
+- Voice questions in English and Hindi, with the answer read out
 
 ## Live link
 Not deployed yet.

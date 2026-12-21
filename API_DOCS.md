@@ -125,6 +125,17 @@ No auth. Returns `200` with the summaries of the last 4 innings, newest first:
 ```
 There are always 3 highlights. `source` is `plain` if no line was written by the AI. Errors: `404` unknown match.
 
+### GET /api/matches/:id/alerts
+No auth. Returns `200` with `{ "publicKey": "..." }`, which a browser needs to subscribe. It is `null` if notifications are not set up.
+
+### POST /api/matches/:id/alerts
+Needs a token. Body: a browser push subscription, `{ "endpoint", "keys": { "p256dh", "auth" } }`.
+Returns `201` with `{ "runId" }`, the match that the alerts are for. They stop when it ends.
+Errors: `400` if the endpoint is not a known push service, `401`, `409` if alerts are on for 5 other devices, `503` if notifications are not set up.
+
+### DELETE /api/matches/:id/alerts
+Needs a token. Body: `{ "endpoint" }`. Returns `204`.
+
 ### WebSocket /ws?matchId=<id>&since=<seq>
 No auth. `since` is the `seq` of the last ball you have.
 
