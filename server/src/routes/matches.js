@@ -3,11 +3,10 @@ import { pipeline } from 'node:stream/promises';
 import { Router } from 'express';
 import { z } from 'zod';
 import { OUTCOMES } from '../engine/delivery.js';
+import { sinceSchema } from '../lib/schemas.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
-
-const sinceSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 const simulateSchema = z.object({
   balls: z.number().int().min(1).max(36).default(1),
