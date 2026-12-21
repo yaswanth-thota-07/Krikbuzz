@@ -4,7 +4,10 @@ import { createApp } from '../../src/app.js';
 import { User } from '../../src/models/User.js';
 import { clearDb, startDb, stopDb } from '../helpers/db.js';
 
-const app = createApp();
+// This file checks only who gets past the role check, so the match just counts balls.
+const bowled = [];
+const demo = { bowl: async () => (bowled.push(1), { seq: bowled.length }) };
+const app = createApp({ matches: new Map([['demo', demo]]) });
 const fan = { email: 'asha@example.com', password: 'cover-drive-4', name: 'Asha' };
 
 const post = (path, body) => request(app).post(path).send(body);
@@ -120,12 +123,13 @@ describe('admin only: POST /api/matches/:id/simulate', () => {
   it('returns 403 for a fan', async () => {
     const { token } = (await signup()).body;
     expect((await simulate(token)).status).toBe(403);
+    expect(bowled).toHaveLength(0);
   });
 
   it('follows the role in the database, not in the token', async () => {
     const { token } = (await signup()).body;
     await User.updateOne({ email: fan.email }, { role: 'admin' });
-    // 501 until step 2 builds the simulator: the admin got past the role check.
-    expect((await simulate(token)).status).toBe(501);
+    expect((await simulate(token)).status).toBe(200);
+    expect(bowled).toHaveLength(1);
   });
 });

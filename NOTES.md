@@ -34,3 +34,28 @@ A running log for the walkthrough: decisions, what broke, and where AI was used 
 
 **Checked by me**
 - _Fill this in yourself: did `npm test` pass on your computer, and what did you try by hand?_
+
+## Step 2: live feed and scorecard (21 Dec)
+
+**Decisions**
+- The scoring rules are pure functions: match + ball = new match. The same balls always give the same scorecard, so a restart rebuilds the match by replaying its stored balls.
+- The simulator decides what happened; the scorecard decides what it is worth. They are separate files, so the scoring can be tested without randomness.
+- Overs are stored as a count of legal balls. `4.3` is only text: dividing runs by 4.3 gives the wrong run rate.
+- A ball is saved before it is announced, so a fan never sees a ball that replay cannot return.
+- `(matchId, seq)` is a unique index. If two servers run at once, as during a deploy, one save fails and that server follows the other's balls.
+- One ball every 2.5 s leaves half a second of margin under the 3 s limit.
+- Full balls are kept for 24 hours, then MongoDB deletes them. At 434 bytes a ball, keeping them until 31 January would be about 600 MB, more than a 512 MB free database. Final scorecards are kept. This is a trade-off against "every delivery stored".
+
+**What went wrong**
+- On the winning ball the simulator could still run extra runs or lose a wicket. The match is over the moment the target is reached, so that was fixed and tested.
+- The queries and indexes in `mongoStore.js` could not be run in Claude's workspace, which cannot download MongoDB. `mongoStore.test.js` covers them and must be run on a real machine.
+
+**How it was checked**
+- 300 random matches, each scorecard compared with a separate recount of its balls.
+- A day of balls (34,560) through the API, complete and in order.
+
+**AI use**
+- Code, tests and docs written with Claude. No AI runs inside this feature: scores must be exact.
+
+**Checked by me**
+- _Fill this in yourself._

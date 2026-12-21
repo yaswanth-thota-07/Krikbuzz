@@ -12,6 +12,8 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must be a MongoDB connection string'),
+  // How long every ball stays available for replay. Final scorecards are kept for good.
+  BALL_RETENTION_HOURS: z.coerce.number().positive().default(24),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
 });
 

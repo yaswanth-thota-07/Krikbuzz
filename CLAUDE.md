@@ -14,8 +14,8 @@ Solo entry for the India AI Open Challenge, Round 2.
 The arrows show what happens to each ball. Parts marked with a step number are planned, not built.
 
 ```
-simulator (2) -> save ball with next seq (2) -> WebSocket hub (3) -> every fan
-                      |-> scorecard (2)
+simulator -> save ball with next seq -> WebSocket hub (3) -> every fan
+                      |-> scorecard
                       |-> lock and score predictions (5)
                       '-> AI commentary queue (7), sent later as its own message
 ```
@@ -29,9 +29,10 @@ simulator (2) -> save ball with next seq (2) -> WebSocket hub (3) -> every fan
 | `server/src/lib` | passwords, tokens, input schemas |
 | `server/src/scripts` | one-off commands such as the admin seed |
 | `server/src/engine` | simulator and scorecard: pure logic, no database or network |
+| `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access |
 | `server/src/realtime` | WebSocket hub and replay |
 | `server/src/ai` | LLM provider, commentary, ask, moderation |
-| `server/tests` | `unit`, `contract`, `load` |
+| `server/tests` | `unit`, `contract`, `load`; `helpers/memoryStore.js` replaces MongoDB in most match tests |
 | `client/src` | `pages`, `components`, `hooks`, `api` |
 
 `app.js` builds the Express app without opening a port, so tests can import it. `index.js` starts it.
@@ -45,6 +46,8 @@ simulator (2) -> save ball with next seq (2) -> WebSocket hub (3) -> every fan
 6. Roles, prediction locks and rate limits are enforced on the server.
 7. Overs count legal balls only. Store balls as an integer; format as `4.3` only for display.
 8. Secrets live in `.env` only.
+
+9. The scorecard is always rebuilt from balls. Change the rules only in `engine/scorecard.js`, with a test.
 
 ## Conventions
 - Plain JavaScript, ES modules, Zod for input validation
