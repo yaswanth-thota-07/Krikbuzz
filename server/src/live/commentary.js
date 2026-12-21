@@ -32,7 +32,8 @@ export class Commentary {
   }
 
   start() {
-    this.#match.on('ball', (ball) => {
+    this.#match.on('ball', (ball, { remote }) => {
+      if (remote) return; // the server that bowled it writes the line, so the AI is asked once
       this.#waiting.push(ball);
       this.#next();
     });

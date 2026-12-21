@@ -11,8 +11,9 @@ Last updated: 21 Dec 2026
 | 4 | M4 Predictions and leaderboard | Merged; not yet run against real MongoDB |
 | 5 | M5 Fan chat | Merged; run `npm test` and `npm run check:moderation` |
 | 6 | M6 AI commentary and Ask the match | Merged; run `npm test` and `npm run check:ai` |
-| 7 | M7 Mobile screen for every feature | Code done; try it on a real phone |
-| 8 | G1 Two servers with Redis, G2 innings summary | Not started |
+| 7 | M7 Mobile screen for every feature | Merged; try it on a real phone |
+| 8 | G1 Two servers with Redis | Code done, tested with a real Redis |
+| 8 | G2 Innings summary | Not started |
 | 9 | Full testing on the live link | Not started |
 | 10 | Bonus | Not started |
 
@@ -33,6 +34,7 @@ Last updated: 21 Dec 2026
 - AI commentary for every ball, checked against the ball, with a plain line as backup
 - Ask the match: AI finds the topic, code calculates the answer, anything else is refused
 - Mobile-first screen for all of it: scoreboard, feed, scorecard, predictions, leaderboard, chat, ask and login
+- Runs on one server, or on several joined by Redis (`REDIS_URL`)
 
 ## Live link
 Not deployed yet.

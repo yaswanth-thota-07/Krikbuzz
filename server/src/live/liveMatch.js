@@ -11,9 +11,13 @@ import {
 import { TEAMS } from '../engine/teams.js';
 
 const RETRY_MS = 500;
+// How much later than the other server this one bowls if it hears nothing. Long enough to
+// stay out of its way, short enough to keep the gap between balls under 3 seconds.
+const STANDBY_MS = 300;
 
 // Runs one match forever: bowls a ball, stores it, then announces it with a
-// "ball" event. The current scorecard is kept in memory, so reading it is free.
+// "ball" event. Several servers can run the same match: whoever saves a ball first has
+// bowled it, and the others follow. The current scorecard is kept in memory, so reading it is free.
 export class LiveMatch extends EventEmitter {
   #store;
   #rng;
@@ -21,6 +25,7 @@ export class LiveMatch extends EventEmitter {
   #queue = Promise.resolve();
   #timer = null;
   #running = false;
+  #lastBallAt = null;
 
   constructor({ id, name, store, rng = Math.random, intervalMs = 2500 }) {
     super();
@@ -34,6 +39,7 @@ export class LiveMatch extends EventEmitter {
   async load() {
     const { seq, runId } = await this.#store.loadProgress();
     this.seq = seq;
+    this.#lastBallAt = null;
     this.match = await this.#rebuild(Math.max(runId, 1));
     this.lastResult = await this.#store.lastResult();
     // In case the server stopped between the last ball and saving the result.
@@ -48,6 +54,7 @@ export class LiveMatch extends EventEmitter {
         match = applyBall(match, ball);
         last = ball;
       }
+      this.#lastBallAt = last && Number(last.at);
       const same = !last || hasScore(match, last);
       const lost = !last && this.seq > 0;
       if (same && !lost) return match;
@@ -62,7 +69,8 @@ export class LiveMatch extends EventEmitter {
   start() {
     if (this.#running) return;
     this.#running = true;
-    this.#tick();
+    // Another server may be running this match already, so do not bowl over its last ball.
+    this.#schedule(this.#untilStandby());
   }
 
   async stop() {
@@ -73,22 +81,60 @@ export class LiveMatch extends EventEmitter {
 
   async #tick() {
     const startedAt = Date.now();
-    let interval = this.#intervalMs;
     try {
-      await this.bowl();
+      const { seq } = this;
+      // A ball from another server can arrive just as this timer fires. Then it is not our turn.
+      const ball = await this.#inTurn(() => (this.seq === seq ? this.#bowlNow() : null));
+      // Subtract the time the save took, so balls stay evenly spaced.
+      this.#schedule(ball ? this.#intervalMs - (Date.now() - startedAt) : this.#untilStandby());
     } catch (err) {
       console.error(`Match ${this.id}: ball failed, retrying: ${err.message}`);
-      interval = RETRY_MS;
+      this.#schedule(RETRY_MS);
     }
-    if (!this.#running) return;
-    // Subtract the time the save took, so balls stay evenly spaced.
-    this.#timer = setTimeout(() => this.#tick(), Math.max(0, interval - (Date.now() - startedAt)));
+  }
+
+  #schedule(ms) {
+    clearTimeout(this.#timer);
+    if (this.#running) this.#timer = setTimeout(() => this.#tick(), Math.max(0, ms));
+  }
+
+  // When to step in for another server, counted from its last ball.
+  #untilStandby() {
+    if (this.#lastBallAt === null) return 0;
+    const wait = this.#intervalMs + STANDBY_MS;
+    // Two servers' clocks can differ, so keep the result within reason.
+    return Math.min(wait, Math.max(100, this.#lastBallAt + wait - Date.now()));
+  }
+
+  // A ball that another server has bowled and saved.
+  receive(ball) {
+    return this.#inTurn(() => this.#follow(ball)).catch((err) => {
+      console.error(`Match ${this.id}: could not follow ball ${ball.seq}: ${err.message}`);
+    });
+  }
+
+  async #follow(message) {
+    if (message.seq <= this.seq) return;
+    const ball = { ...message, at: new Date(message.at) }; // a date is text in a message
+    // Redis does not repeat messages. If one was lost, the balls are still in the database.
+    if (ball.seq === this.seq + 1) this.#acceptRemote(ball);
+    else await this.#catchUp();
+    this.#schedule(this.#intervalMs + STANDBY_MS);
+  }
+
+  #acceptRemote(ball) {
+    const before = ball.runId === this.match.runId ? this.match : newMatch(ball.runId);
+    this.#accept(ball, applyBall(before, ball), { remote: true });
   }
 
   // Bowls one ball. Calls wait their turn, so the timer and an admin never collide.
   // Returns null if another server had already stored that ball.
   bowl(outcome) {
-    const result = this.#queue.then(() => this.#bowlNow(outcome));
+    return this.#inTurn(() => this.#bowlNow(outcome));
+  }
+
+  #inTurn(work) {
+    const result = this.#queue.then(work);
     this.#queue = result.catch(() => {});
     return result;
   }
@@ -108,13 +154,11 @@ export class LiveMatch extends EventEmitter {
     return ball;
   }
 
-  // Another server is running this match, as happens briefly during a deploy.
-  // Follow its balls instead of bowling our own.
+  // Reads the balls that other servers have saved since our last one.
   async #catchUp() {
     try {
       for await (const ball of this.#store.ballsSince(this.seq)) {
-        const before = ball.runId === this.match.runId ? this.match : newMatch(ball.runId);
-        this.#accept(ball, applyBall(before, ball));
+        this.#acceptRemote(ball);
       }
     } catch (err) {
       console.error(`Match ${this.id}: could not follow, reloading: ${err.message}`);
@@ -122,15 +166,19 @@ export class LiveMatch extends EventEmitter {
     }
   }
 
-  #accept(ball, after) {
+  // `remote` is true for a ball that another server bowled.
+  #accept(ball, after, { remote = false } = {}) {
     this.match = after;
     this.seq = ball.seq;
-    this.emit('ball', ball);
+    this.#lastBallAt = Number(ball.at);
+    this.emit('ball', ball, { remote });
 
     // Bookkeeping that must not hold up the next ball.
-    this.#store
-      .saveProgress({ seq: ball.seq, runId: ball.runId })
-      .catch((err) => console.error(`Match ${this.id}: progress not saved: ${err.message}`));
+    if (!remote) {
+      this.#store
+        .saveProgress({ seq: ball.seq, runId: ball.runId })
+        .catch((err) => console.error(`Match ${this.id}: progress not saved: ${err.message}`));
+    }
     if (after.result) {
       this.#finishRun().catch((err) =>
         console.error(`Match ${this.id}: result not saved: ${err.message}`),

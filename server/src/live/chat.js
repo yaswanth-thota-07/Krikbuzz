@@ -2,6 +2,7 @@ import { createRateLimiter } from '../lib/rateLimiter.js';
 import { HttpError } from '../middleware/errors.js';
 
 const RECENT_MESSAGES = 50;
+const RULE = { limit: 5, windowMs: 10_000 };
 
 // The chat of one match.
 export class Chat {
@@ -9,19 +10,34 @@ export class Chat {
   #store;
   #isAllowed;
   #broadcast;
-  #take = createRateLimiter({ limit: 5, windowMs: 10_000 });
+  #takeLocally = createRateLimiter(RULE);
+  #sharedLimit;
 
-  constructor({ matchId, store, moderator, broadcast = () => {} }) {
+  // `sharedLimit(key, rule)` counts across servers. Without it, this server counts alone.
+  constructor({ matchId, store, moderator, broadcast = () => {}, sharedLimit = null }) {
     this.#matchId = matchId;
     this.#store = store;
     this.#isAllowed = moderator;
     this.#broadcast = broadcast;
+    this.#sharedLimit = sharedLimit;
+  }
+
+  async #take(userId) {
+    if (!this.#sharedLimit) return this.#takeLocally(userId);
+    try {
+      const wait = await this.#sharedLimit(`chat:${userId}`, RULE);
+      // Count here as well, so that the limit still holds if Redis goes down next.
+      if (wait === 0) this.#takeLocally(userId);
+      return wait;
+    } catch {
+      return this.#takeLocally(userId);
+    }
   }
 
   async post(user, text) {
     // The limit comes first and blocked messages count too, so nobody can use abuse to
     // run up the AI bill.
-    const wait = this.#take(user.id);
+    const wait = await this.#take(user.id);
     if (wait > 0) {
       const seconds = Math.ceil(wait / 1000);
       throw new HttpError(429, `Too many messages. Try again in ${seconds} s`, { 'Retry-After': seconds });

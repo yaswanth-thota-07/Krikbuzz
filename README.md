@@ -38,6 +38,23 @@ To check a running server with 50 fans, some of whom drop out and return:
 npm run test:load -- --url http://localhost:4000 --clients 50 --seconds 60
 ```
 
+## Run two servers
+Needs Redis, for example `docker run -p 6379:6379 redis`. Set `REDIS_URL=redis://localhost:6379` in `.env`, then build once and start each in its own terminal:
+
+```bash
+npm run build
+PORT=4000 npm start
+PORT=4001 npm start
+```
+
+Open http://localhost:4000 and http://localhost:4001 side by side. To test both at once:
+
+```bash
+npm run test:load -- --url http://localhost:4000,http://localhost:4001 --clients 50 --seconds 60
+```
+
+`TEST_REDIS_URL=redis://localhost:6379 npm test` also runs the tests that need Redis.
+
 ## Deploy
 Use an always-on Node host, because the simulator and WebSockets need a process that never sleeps.
 
@@ -46,7 +63,7 @@ Use an always-on Node host, because the simulator and WebSockets need a process 
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/api/health` |
-| Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY` |
+| Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`; `REDIS_URL` only for more than one server |
 
 The host normally sets `PORT` itself.
 
