@@ -4,8 +4,10 @@ import { createModerator } from './ai/moderation.js';
 import { createApp } from './app.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { env } from './config/env.js';
+import { Ask } from './live/ask.js';
 import { Chat } from './live/chat.js';
 import { createChatStore } from './live/chatStore.js';
+import { Commentary } from './live/commentary.js';
 import { LiveMatch } from './live/liveMatch.js';
 import { createMongoStore } from './live/mongoStore.js';
 import { createPredictionStore } from './live/predictionStore.js';
@@ -30,7 +32,7 @@ const demoPredictions = new Predictions({
 });
 await demoPredictions.start();
 
-if (!env.GEMINI_API_KEY) console.warn('GEMINI_API_KEY is not set: chat has no AI moderation');
+if (!env.GEMINI_API_KEY) console.warn('GEMINI_API_KEY is not set: AI features run in their simple form');
 const ai = env.GEMINI_API_KEY
   ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL })
   : null;
@@ -41,10 +43,20 @@ const demoChat = new Chat({
   broadcast,
 });
 
+const demoCommentary = new Commentary({
+  match: demo,
+  ai,
+  batch: env.COMMENTARY_BATCH,
+  hasAudience: () => hub.hasFans(demo.id),
+  publish: (seq, commentary) => hub.sendCommentary(demo.id, seq, commentary),
+});
+demoCommentary.start();
+
 const app = createApp({
   matches,
   predictions: new Map([[demo.id, demoPredictions]]),
   chats: new Map([[demo.id, demoChat]]),
+  asks: new Map([[demo.id, new Ask({ match: demo, ai })]]),
 });
 const server = createServer(app);
 hub.attach(server);
@@ -57,7 +69,7 @@ async function shutdown(signal) {
   // Do not hang forever if a connection refuses to close.
   setTimeout(() => process.exit(1), 10_000).unref();
   await demo.stop();
-  await demoPredictions.idle();
+  await Promise.all([demoPredictions.idle(), demoCommentary.stop()]);
   hub.close();
   server.close(async () => {
     await disconnectDb();
