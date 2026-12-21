@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
+import { createGemini } from './ai/gemini.js';
+import { createModerator } from './ai/moderation.js';
 import { createApp } from './app.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { env } from './config/env.js';
+import { Chat } from './live/chat.js';
+import { createChatStore } from './live/chatStore.js';
 import { LiveMatch } from './live/liveMatch.js';
 import { createMongoStore } from './live/mongoStore.js';
 import { createPredictionStore } from './live/predictionStore.js';
@@ -17,15 +21,32 @@ const matches = new Map([[demo.id, demo]]);
 
 // The API, the web client and the WebSocket hub share one port.
 const hub = new Hub({ matches });
+const broadcast = (message) => hub.broadcast(demo.id, message);
+
 const demoPredictions = new Predictions({
   match: demo,
   store: createPredictionStore(demo.id),
-  broadcast: (message) => hub.broadcast(demo.id, message),
+  broadcast,
 });
 await demoPredictions.start();
 
-const predictions = new Map([[demo.id, demoPredictions]]);
-const server = createServer(createApp({ matches, predictions }));
+if (!env.GEMINI_API_KEY) console.warn('GEMINI_API_KEY is not set: chat has no AI moderation');
+const ai = env.GEMINI_API_KEY
+  ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL })
+  : null;
+const demoChat = new Chat({
+  matchId: demo.id,
+  store: createChatStore(demo.id),
+  moderator: createModerator(ai),
+  broadcast,
+});
+
+const app = createApp({
+  matches,
+  predictions: new Map([[demo.id, demoPredictions]]),
+  chats: new Map([[demo.id, demoChat]]),
+});
+const server = createServer(app);
 hub.attach(server);
 
 server.listen(env.PORT, () => console.log(`Server listening on port ${env.PORT}`));
