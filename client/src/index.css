@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-pitch: #0b3d2e;
+  --color-paper: #f5f6f1;
+  --color-ink: #16211c;
+  --color-ball: #b42a21;
+}
+
+body {
+  @apply min-h-dvh bg-paper text-ink antialiased;
+}
