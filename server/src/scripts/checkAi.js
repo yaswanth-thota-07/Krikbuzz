@@ -1,11 +1,13 @@
-// Tries the commentary and the question sorting on the real AI, and reports what it got
+// Tries the commentary, the question sorting and an innings summary on the real AI, and reports what it got
 // wrong. Run after changing a prompt or the model: npm run check:ai
 import { plainLine, writeLines } from '../ai/commentary.js';
 import { createGemini } from '../ai/gemini.js';
 import { sortWithAi } from '../ai/questions.js';
+import { writeSummary } from '../ai/summary.js';
 import { env } from '../config/env.js';
 import { nextDelivery } from '../engine/delivery.js';
-import { applyBall, newMatch, scoreOf } from '../engine/scorecard.js';
+import { applyBall, isLegal, newMatch, scorecardOf, scoreOf } from '../engine/scorecard.js';
+import { inningsFacts } from '../engine/summary.js';
 import { TEAMS } from '../engine/teams.js';
 
 const QUESTIONS = [
@@ -62,5 +64,21 @@ for (const [question, expected] of QUESTIONS) {
   if (ok) right += 1;
   console.log(`${ok ? 'ok   ' : 'WRONG'} ${question} -> ${JSON.stringify(queries)}`);
 }
-console.log(`\n${right} of ${QUESTIONS.length} questions sorted correctly`);
-process.exit(right === QUESTIONS.length && good >= balls.length / 2 ? 0 : 1);
+console.log(`\n${right} of ${QUESTIONS.length} questions sorted correctly\n\nInnings summary ("plain" means that the AI line failed the check)`);
+
+const inningsBalls = [];
+match = newMatch(1);
+while (!match.innings[0].complete) {
+  const facts = nextDelivery(match);
+  match = applyBall(match, facts);
+  inningsBalls.push({ ...facts, runs: facts.runsBat + facts.extras, legal: isLegal(facts), score: scoreOf(match.innings[0]) });
+}
+const found = inningsFacts(scorecardOf(match), inningsBalls, 1);
+const summary = await writeSummary(ai, found);
+const plain = new Set([found.outcome.text, ...found.facts.map((fact) => fact.text)]);
+const lines = [summary.headline, ...summary.highlights];
+for (const line of lines) console.log(`${plain.has(line) ? 'plain' : 'ai   '} ${line}`);
+const written = lines.filter((line) => !plain.has(line)).length;
+console.log(`\n${written} of ${lines.length} lines written by the AI`);
+
+process.exit(right === QUESTIONS.length && good >= balls.length / 2 && written >= 2 ? 0 : 1);

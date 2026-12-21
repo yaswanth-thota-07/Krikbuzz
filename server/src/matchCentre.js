@@ -8,6 +8,7 @@ import { Chat } from './live/chat.js';
 import { Commentary } from './live/commentary.js';
 import { LiveMatch } from './live/liveMatch.js';
 import { Predictions } from './live/predictions.js';
+import { Summaries } from './live/summaries.js';
 import { Hub } from './realtime/hub.js';
 
 const REPORT_FANS_MS = 5000;
@@ -18,6 +19,7 @@ export async function createMatchCentre({
   matchStore,
   predictionStore,
   chatStore,
+  summaryStore,
   ai = null,
   bus = null, // null when there is only one server
   commentaryBatch = 3,
@@ -48,17 +50,20 @@ export async function createMatchCentre({
   });
 
   let othersSawFansAt = 0;
+  // The fans may all be on the other server.
+  const hasAudience = () => hub.hasFans(id) || Date.now() - othersSawFansAt < 3 * REPORT_FANS_MS;
   const commentary = new Commentary({
     match,
     ai,
     batch: commentaryBatch,
-    // The fans may all be on the other server.
-    hasAudience: () => hub.hasFans(id) || Date.now() - othersSawFansAt < 3 * REPORT_FANS_MS,
+    hasAudience,
     publish: (seq, line) => {
       hub.sendCommentary(id, seq, line);
       bus?.publish('commentary', { seq, line });
     },
   });
+
+  const summaries = new Summaries({ match, store: summaryStore, ai, hasAudience, broadcast: broadcastEverywhere });
 
   if (bus) {
     match.on('ball', (ball, { remote }) => {
@@ -78,6 +83,7 @@ export async function createMatchCentre({
     predictions: new Map([[id, predictions]]),
     chats: new Map([[id, chat]]),
     asks: new Map([[id, new Ask({ match, ai })]]),
+    summaries: new Map([[id, summaries]]),
   });
   // The API, the web client and the WebSocket hub share one port.
   const server = createServer(app);
@@ -90,6 +96,7 @@ export async function createMatchCentre({
     async start(port) {
       await predictions.start();
       commentary.start();
+      await summaries.start();
       bus?.start();
       await new Promise((resolve) => server.listen(port, resolve));
       match.start();
@@ -98,7 +105,7 @@ export async function createMatchCentre({
     async stop() {
       clearInterval(reportFans);
       await match.stop();
-      await Promise.all([predictions.idle(), commentary.stop()]);
+      await Promise.all([predictions.idle(), commentary.stop(), summaries.stop()]);
       hub.close();
       await new Promise((resolve) => server.close(resolve));
       bus?.stop();
