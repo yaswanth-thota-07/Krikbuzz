@@ -6,8 +6,8 @@ Last updated: 21 Dec 2026
 |---|---|---|
 | 0 | Project structure, docs, health check | Code done, deployment pending |
 | 1 | M1 Auth and roles | Merged; not yet run against real MongoDB |
-| 2 | M2 Simulator and scorecard | Code done; run `npm test` against real MongoDB |
-| 3 | M3 Realtime and replay | Not started |
+| 2 | M2 Simulator and scorecard | Merged; not yet run against real MongoDB |
+| 3 | M3 Realtime and replay | Code done; run the load test on the live link after deploying |
 | 4 | M7 Basic mobile UI | Not started |
 | 5 | M4 Predictions and leaderboard | Not started |
 | 6 | M5 Fan chat | Not started |
@@ -27,6 +27,8 @@ Last updated: 21 Dec 2026
 - One server for both the API and the built client
 - Demo match: one ball every 2.5 s, two 20-over innings, looping, resumes after a restart
 - `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/balls?since=`
+- WebSocket feed at `/ws`: live balls, and replay of missed balls after a reconnect
+- Browser client that reconnects by itself (`client/src/api/matchSocket.js`), not yet used by a page
 
 ## Live link
 Not deployed yet.

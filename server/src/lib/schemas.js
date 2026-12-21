@@ -17,3 +17,6 @@ export const signupSchema = z.object({
 
 // Login has no length rule: a wrong password should say so, not explain the rules.
 export const loginSchema = z.object({ email, password: z.string().min(1, 'is required') });
+
+// The last ball a client has seen. Used by both the replay endpoint and the WebSocket.
+export const sinceSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

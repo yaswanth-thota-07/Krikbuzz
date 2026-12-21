@@ -17,13 +17,14 @@
 - [x] Scorecard logic with unit tests
 - [x] Simulator: one ball every 2.5 s, two innings, looping, resumes after a restart
 - [x] Match and ball endpoints
-- [ ] Confirm how long full ball data is kept (now 24 hours, `BALL_RETENTION_HOURS`)
+- [x] Full ball data is kept for 24 hours (`BALL_RETENTION_HOURS`)
 - [ ] Run the tests against real MongoDB (`npm test`)
 
 ## Step 3: M3 Realtime
-- [ ] WebSocket hub and heartbeat
-- [ ] Replay from `since` with no gaps or duplicates
-- [ ] 50-client load test
+- [x] WebSocket hub and heartbeat
+- [x] Replay from `since` with no gaps or duplicates
+- [x] 50-client load test script, passing locally
+- [ ] Run the load test against the live link
 
 ## Step 4: M7 Basic mobile UI
 - [ ] Login, scoreboard, ball feed, connection status, reconnect
