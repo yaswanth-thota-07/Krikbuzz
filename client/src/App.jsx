@@ -8,6 +8,7 @@ import { Feed } from './components/Feed.jsx';
 import { Predict } from './components/Predict.jsx';
 import { Scorecard } from './components/Scorecard.jsx';
 import { TabList, TabPanel } from './components/Tabs.jsx';
+import { WicketAlerts } from './components/WicketAlerts.jsx';
 import { useAuth } from './hooks/useAuth.jsx';
 import { useMatch } from './hooks/useMatch.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
@@ -42,12 +43,19 @@ function Header() {
   );
 }
 
-function ConnectionNote({ connection }) {
+const clock = (at) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+function ConnectionNote({ connection, savedAt }) {
   return (
     <div role="status">
       {connection === 'reconnecting' && (
         <p className="bg-marigold px-4 py-1.5 leading-snug font-medium">
           Connection lost. Reconnecting, and you will get every ball you missed.
+        </p>
+      )}
+      {connection === 'offline' && (
+        <p className="bg-marigold px-4 py-1.5 leading-snug font-medium">
+          No connection. This is the score from {clock(savedAt)}. It updates when you are back online.
         </p>
       )}
     </div>
@@ -106,14 +114,19 @@ function Match({ state, store }) {
   const active = wide && chosen === 'live' ? 'predict' : chosen;
 
   const board = <Board card={card} compact={!wide && (active !== 'live' || short)} />;
-  const feed = <Feed balls={balls} lines={lines} summaries={summaries} lastResult={lastResult} runId={match.runId} />;
+  const feed = (
+    <>
+      <WicketAlerts matchId={MATCH_ID} match={match} />
+      <Feed balls={balls} lines={lines} summaries={summaries} lastResult={lastResult} runId={match.runId} />
+    </>
+  );
   const panels = (
     <>
       <TabPanel id="card" active={active === 'card'} scrolls>
         <Scorecard card={card} summaries={summaries} />
       </TabPanel>
       <TabPanel id="predict" active={active === 'predict'}>
-        <Predict matchId={MATCH_ID} match={match} card={card} leaderboard={leaderboard} isLive={connection === 'live'} />
+        <Predict matchId={MATCH_ID} match={match} card={card} leaderboard={leaderboard} isLive={connection === 'live'} offline={connection === 'offline'} />
       </TabPanel>
       <TabPanel id="chat" active={active === 'chat'}>
         <Chat
@@ -133,7 +146,7 @@ function Match({ state, store }) {
 
   return (
     <>
-      <ConnectionNote connection={connection} />
+      <ConnectionNote connection={connection} savedAt={state.savedAt} />
       <Announcer balls={balls} />
       {wide ? (
         <main className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[1.15fr_1fr] gap-6 p-6">
