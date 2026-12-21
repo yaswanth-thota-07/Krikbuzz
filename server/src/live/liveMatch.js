@@ -199,7 +199,8 @@ export class LiveMatch extends EventEmitter {
   }
 
   scorecard() {
-    return { ...this.summary(), scorecard: scorecardOf(this.match) };
+    // `state` lets the web client add each new ball itself with the same scoring code.
+    return { ...this.summary(), scorecard: scorecardOf(this.match), state: this.match };
   }
 }
 

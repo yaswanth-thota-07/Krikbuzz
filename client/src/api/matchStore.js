@@ -1,0 +1,161 @@
+import { applyBall, newMatch } from '@engine/scorecard.js';
+import { api } from './http.js';
+import { followMatch } from './matchSocket.js';
+
+const FEED_BALLS = 60;
+const CHAT_MESSAGES = 200;
+const RELOAD_MS = 3000;
+
+export const EMPTY = {
+  status: 'loading', // "loading", "ready" or "error"
+  error: null,
+  connection: 'connecting', // "connecting", "live" or "reconnecting"
+  seq: 0,
+  match: null, // the engine's match state
+  balls: [], // newest first
+  lines: {}, // commentary by seq, for lines that arrive apart from their ball
+  lastResult: null,
+  leaderboard: null,
+  chat: null, // null until it has loaded
+  chatError: null,
+  outOfStep: false, // a ball did not fit, so the match must be loaded again
+};
+
+// Adds one server message to the state. Pure, so that it is easy to test.
+export function receive(state, message) {
+  switch (message.type) {
+    case 'ball': {
+      if (message.seq <= state.seq) return state;
+      try {
+        if (message.seq !== state.seq + 1) throw new Error('missing ball');
+        const before = message.runId === state.match.runId ? state.match : newMatch(message.runId);
+        return {
+          ...state,
+          seq: message.seq,
+          match: applyBall(before, message),
+          balls: [message, ...state.balls].slice(0, FEED_BALLS),
+          lastResult: message.result ? { runId: message.runId, ...message.result } : state.lastResult,
+        };
+      } catch {
+        return { ...state, outOfStep: true };
+      }
+    }
+    case 'commentary': {
+      const oldest = state.seq - FEED_BALLS;
+      const kept = Object.entries(state.lines).filter(([seq]) => Number(seq) > oldest);
+      const { seq, text, source } = message;
+      return { ...state, lines: { ...Object.fromEntries(kept), [seq]: { text, source } } };
+    }
+    case 'leaderboard':
+      return { ...state, leaderboard: message };
+    case 'chat':
+      return { ...state, chat: mergeChat(state.chat ?? [], [message]) };
+    default:
+      return state;
+  }
+}
+
+export function mergeChat(current, incoming) {
+  const byId = new Map([...current, ...incoming].map((message) => [message.id, message]));
+  return [...byId.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-CHAT_MESSAGES);
+}
+
+// Loads a match, then keeps it up to date. Works with React's useSyncExternalStore.
+export function createMatchStore(matchId) {
+  let state = EMPTY;
+  const listeners = new Set();
+  let stopFollowing = () => {};
+  let running = 0; // grows on every start and stop, so that old replies are ignored
+  let inbox = [];
+  let inboxTimer = null;
+  let reloadTimer = null;
+
+  function set(next) {
+    if (next === state) return;
+    state = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  // A long replay brings hundreds of balls at once. Draw them together, not one by one.
+  function onMessage(message) {
+    inbox.push(message);
+    inboxTimer ??= setTimeout(() => {
+      inboxTimer = null;
+      set(inbox.splice(0).reduce(receive, state));
+      if (state.outOfStep) {
+        stopFollowing();
+        reloadTimer = setTimeout(start, RELOAD_MS);
+      }
+    }, 20);
+  }
+
+  async function loadChat(run) {
+    try {
+      const { messages } = await api(`/matches/${matchId}/chat`);
+      if (run === running) set({ ...state, chat: mergeChat(state.chat ?? [], messages), chatError: null });
+    } catch (err) {
+      if (run === running) set({ ...state, chatError: err.message });
+    }
+  }
+
+  async function start() {
+    halt();
+    const run = running;
+    if (state.status === 'error') set({ ...state, status: 'loading', error: null });
+    try {
+      const { match } = await api(`/matches/${matchId}`);
+      const [{ balls }, leaderboard] = await Promise.all([
+        api(`/matches/${matchId}/balls?since=${Math.max(0, match.seq - 36)}`),
+        api(`/matches/${matchId}/leaderboard`),
+      ]);
+      if (run !== running) return;
+      set({
+        ...state,
+        status: 'ready',
+        seq: match.seq,
+        match: match.state,
+        balls: balls.filter((ball) => ball.seq <= match.seq).reverse(),
+        lastResult: match.lastResult,
+        leaderboard,
+        outOfStep: false,
+      });
+      stopFollowing = followMatch({
+        matchId,
+        since: match.seq,
+        onMessage,
+        onStatus: (connection) => {
+          set({ ...state, connection });
+          // The socket replays balls but not chat, so fetch chat after every connect.
+          if (connection === 'live') loadChat(run);
+        },
+      });
+    } catch (err) {
+      if (run !== running) return;
+      // With a match already on screen, keep showing it and try again quietly.
+      if (state.status === 'ready') reloadTimer = setTimeout(start, RELOAD_MS);
+      else set({ ...state, status: 'error', error: err.message });
+    }
+  }
+
+  function halt() {
+    running += 1;
+    stopFollowing();
+    stopFollowing = () => {};
+    clearTimeout(inboxTimer);
+    clearTimeout(reloadTimer);
+    inboxTimer = null;
+    inbox = [];
+  }
+
+  return {
+    start,
+    stop: halt,
+    reloadChat: () => loadChat(running),
+    addChat: (message) => set(receive(state, message)),
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
