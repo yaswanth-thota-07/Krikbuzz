@@ -43,6 +43,7 @@ function openInnings(number, battingTeam, target = null) {
     nonStriker: 1,
     freeHit: false,
     over: null,
+    overHistory: [], // runs from each finished over, used to score predictions
     complete: false,
   };
 }
@@ -171,6 +172,10 @@ export function applyBall(match, ball) {
   const chased = innings.target !== null && innings.runs >= innings.target;
   innings.complete =
     chased || innings.wickets === ALL_OUT || innings.balls === OVERS * BALLS_PER_OVER;
+  // An innings can end part-way through an over. That over still counts, with the runs it had.
+  if (over.complete || innings.complete) {
+    innings.overHistory.push({ over: over.number, runs: over.runs, bowler: over.bowler });
+  }
   if (innings.complete && innings.number === 2) next.result = resultOf(next.innings);
   return next;
 }
@@ -225,6 +230,7 @@ function inningsView(innings) {
       overs: formatOvers(b.balls),
       economy: perOver(b.runs, b.balls),
     })),
+    overHistory: innings.overHistory,
     complete: innings.complete,
   };
 }
