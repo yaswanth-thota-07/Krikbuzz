@@ -65,3 +65,10 @@
 ## Step 11: Extra
 - [x] 3D stadium that acts out every ball
 - [ ] Try it on a cheap phone: is it smooth, does it get hot, is the sound right?
+
+## Step 12: A huge crowd at once
+- [x] Stampede test: 3000 fans open the app at the same moment while 50 watch
+- [x] Latest balls, chat and summaries kept in memory; few database reads at once
+- [x] Replies built once per ball and shared, compressed once
+- [x] Reconnects spread out when the server drops everyone; chat capped per match; AI requests capped
+- [ ] Run `npm run test:stampede -- --url <live link> --fans 1000` after deploying
