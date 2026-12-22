@@ -1,5 +1,11 @@
 const FIRST_RETRY_MS = 500;
 const MAX_RETRY_MS = 15_000;
+// The server closes every connection at once when it restarts (1001) or lost track of
+// the match (1012). Coming back over a few seconds, instead of all in the same instant,
+// keeps a big crowd from knocking it over again.
+const EVERYONE_AT_ONCE = new Set([1001, 1012]);
+const SPREAD_MS = 5000;
+const NETWORK_BACK_MS = 2000;
 // A ball comes every 2.5 s, so this much silence means that the connection is dead,
 // even if the browser has not noticed. Common on phones that change networks.
 const SILENCE_MS = 10_000;
@@ -32,7 +38,7 @@ export function followMatch({ matchId, since = null, onMessage, onStatus = () =>
       watchForSilence(ws);
       receive(JSON.parse(event.data));
     };
-    ws.onclose = () => lost(ws);
+    ws.onclose = (event) => lost(ws, event?.code);
   }
 
   function receive(message) {
@@ -52,7 +58,7 @@ export function followMatch({ matchId, since = null, onMessage, onStatus = () =>
     silenceTimer = setTimeout(() => lost(ws), SILENCE_MS);
   }
 
-  function lost(ws) {
+  function lost(ws, code) {
     if (socket !== ws) return;
     socket = null;
     clearTimeout(silenceTimer);
@@ -60,13 +66,19 @@ export function followMatch({ matchId, since = null, onMessage, onStatus = () =>
     onStatus('reconnecting');
     // Wait longer each time, by a random amount, so that fans do not all return at once.
     const longest = Math.min(FIRST_RETRY_MS * 2 ** attempt, MAX_RETRY_MS);
+    const wait = EVERYONE_AT_ONCE.has(code) && attempt === 0 ? Math.random() * SPREAD_MS : longest * (0.5 + Math.random() / 2);
     attempt += 1;
-    retryTimer = setTimeout(connect, longest * (0.5 + Math.random() / 2));
+    retryTimer = setTimeout(connect, wait);
   }
 
   // Do not wait for the timer once the phone knows that it has signal again.
+  // Phones on one stadium network come back together, so they wait up to 2 s.
   function onOnline() {
-    if (!socket) connect();
+    if (socket) return;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => {
+      if (!socket) connect();
+    }, Math.random() * NETWORK_BACK_MS);
   }
 
   window.addEventListener('online', onOnline);
