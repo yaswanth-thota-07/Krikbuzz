@@ -20,7 +20,8 @@
     "test:load": "npm run test:load -w server --",
     "check:moderation": "npm run check:moderation -w server",
     "check:ai": "npm run check:ai -w server",
-    "keys:push": "npm run keys:push -w server"
+    "keys:push": "npm run keys:push -w server",
+    "test:stampede": "npm run test:stampede -w server --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
