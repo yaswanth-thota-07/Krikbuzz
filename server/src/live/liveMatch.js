@@ -9,8 +9,15 @@ import {
   scoreOf,
 } from '../engine/scorecard.js';
 import { TEAMS } from '../engine/teams.js';
+import { createLimit } from '../lib/limit.js';
 
 const RETRY_MS = 500;
+// Reading old balls is the heaviest thing a fan can ask the database for.
+const DATABASE_READS = 8;
+
+async function* each(list) {
+  for (const item of list) yield item;
+}
 // How much later than the other server this one bowls if it hears nothing. Long enough to
 // stay out of its way, short enough to keep the gap between balls under 3 seconds.
 const STANDBY_MS = 300;
@@ -26,13 +33,22 @@ export class LiveMatch extends EventEmitter {
   #timer = null;
   #running = false;
   #lastBallAt = null;
+  // Kept in memory: the latest balls, for fans who reconnect or open the app, and the
+  // balls of the current match, for questions and summaries.
+  #keep;
+  #recent = [];
+  #runBalls = { runId: null, balls: [] };
+  #reads = createLimit(DATABASE_READS);
+  version = 0; // changes with every ball and every line of commentary
 
-  constructor({ id, name, store, rng = Math.random, intervalMs = 2500 }) {
+  // `keep` is how many of the latest balls stay in memory, about 12 minutes by default.
+  constructor({ id, name, store, rng = Math.random, intervalMs = 2500, keep = 300 }) {
     super();
     Object.assign(this, { id, name, seq: 0, lastResult: null, match: newMatch(1) });
     this.#store = store;
     this.#rng = rng;
     this.#intervalMs = intervalMs;
+    this.#keep = keep;
   }
 
   // Rebuilds the match from its stored balls, so a restart carries on mid-over.
@@ -40,6 +56,8 @@ export class LiveMatch extends EventEmitter {
     const { seq, runId } = await this.#store.loadProgress();
     this.seq = seq;
     this.#lastBallAt = null;
+    this.#recent = [];
+    if (this.#keep) for await (const ball of this.#store.ballsSince(Math.max(0, seq - this.#keep))) this.#recent.push(ball);
     this.match = await this.#rebuild(Math.max(runId, 1));
     this.lastResult = await this.#store.lastResult();
     // In case the server stopped between the last ball and saving the result.
@@ -49,20 +67,26 @@ export class LiveMatch extends EventEmitter {
   async #rebuild(runId) {
     let match = newMatch(runId);
     let last = null;
+    const balls = [];
     try {
       for await (const ball of this.#store.ballsOfRun(runId)) {
         match = applyBall(match, ball);
         last = ball;
+        balls.push(ball);
       }
       this.#lastBallAt = last && Number(last.at);
       const same = !last || hasScore(match, last);
       const lost = !last && this.seq > 0;
-      if (same && !lost) return match;
+      if (same && !lost) {
+        this.#runBalls = { runId, balls };
+        return match;
+      }
     } catch (err) {
       console.error(`Match ${this.id}: could not rebuild run ${runId}: ${err.message}`);
     }
     // Some of its balls have expired. Start a fresh match and keep counting seq up.
     console.warn(`Match ${this.id}: run ${runId} is incomplete, starting run ${runId + 1}`);
+    this.#runBalls = { runId: runId + 1, balls: [] };
     return newMatch(runId + 1);
   }
 
@@ -171,6 +195,11 @@ export class LiveMatch extends EventEmitter {
     this.match = after;
     this.seq = ball.seq;
     this.#lastBallAt = Number(ball.at);
+    this.#recent.push(ball);
+    if (this.#recent.length > this.#keep) this.#recent.shift();
+    if (this.#runBalls.runId !== ball.runId) this.#runBalls = { runId: ball.runId, balls: [] };
+    this.#runBalls.balls.push(ball);
+    this.version += 1;
     this.emit('ball', ball, { remote });
 
     // Bookkeeping that must not hold up the next ball.
@@ -223,15 +252,32 @@ export class LiveMatch extends EventEmitter {
   }
 
   ballsOfRun(runId) {
-    return this.#store.ballsOfRun(runId);
+    if (runId === this.#runBalls.runId) return each([...this.#runBalls.balls]);
+    return this.#reads.stream(() => this.#store.ballsOfRun(runId));
   }
 
   saveCommentary(seq, commentary) {
+    this.rememberCommentary(seq, commentary);
     return this.#store.saveCommentary(seq, commentary);
   }
 
+  // Commentary written here, or on another server and heard through Redis.
+  rememberCommentary(seq, commentary) {
+    for (const list of [this.#recent, this.#runBalls.balls]) {
+      const i = list.findIndex((ball) => ball.seq === seq);
+      if (i !== -1) list[i] = { ...list[i], commentary };
+    }
+    this.version += 1;
+  }
+
+  // True if the balls after `seq` can be read without the database.
+  hasInMemory(seq) {
+    return seq >= this.seq || (this.#recent.length > 0 && this.#recent[0].seq <= seq + 1);
+  }
+
   ballsSince(seq) {
-    return this.#store.ballsSince(seq);
+    if (this.hasInMemory(seq)) return each(this.#recent.filter((ball) => ball.seq > seq));
+    return this.#reads.stream(() => this.#store.ballsSince(seq));
   }
 
   summary() {
