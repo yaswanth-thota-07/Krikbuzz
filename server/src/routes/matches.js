@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { Router } from 'express';
 import { z } from 'zod';
 import { OUTCOMES } from '../engine/delivery.js';
+import { JsonCache, sendCached } from '../lib/jsonCache.js';
 import { sinceSchema } from '../lib/schemas.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
@@ -27,6 +28,7 @@ async function* ballsJson(balls) {
 // `matches` is a Map of match id to LiveMatch.
 export function createMatchesRouter(matches) {
   const router = Router();
+  const cache = new JsonCache();
 
   router.param('id', (req, _res, next, id) => {
     req.match = matches.get(id);
@@ -37,13 +39,25 @@ export function createMatchesRouter(matches) {
     res.json({ matches: [...matches.values()].map((match) => match.summary()) });
   });
 
-  router.get('/:id', (req, res) => {
-    res.json({ match: req.match.scorecard() });
+  router.get('/:id', async (req, res) => {
+    const { match } = req;
+    await sendCached(req, res, cache.get(`card:${match.id}:${match.version}`, () => ({ match: match.scorecard() })));
   });
 
   router.get('/:id/balls', async (req, res) => {
     const since = sinceSchema.safeParse(req.query.since ?? 0);
     if (!since.success) throw new HttpError(400, 'since must be a whole number, 0 or more');
+    const { match } = req;
+    // Fans who open the app within the same ball all ask for the same recent balls.
+    if (match.hasInMemory(since.data)) {
+      const key = `balls:${match.id}:${match.version}:${since.data}`;
+      const balls = async () => {
+        const list = [];
+        for await (const ball of match.ballsSince(since.data)) list.push(ball);
+        return { balls: list };
+      };
+      return sendCached(req, res, cache.get(key, balls));
+    }
     res.type('json');
     try {
       await pipeline(Readable.from(ballsJson(req.match.ballsSince(since.data))), res);

@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { JsonCache, sendCached } from '../lib/jsonCache.js';
 import { HttpError } from '../middleware/errors.js';
 
 // `summaries` is a Map of match id to Summaries.
 export function createSummariesRouter(summaries) {
   const router = Router();
+  const cache = new JsonCache(8);
 
   router.param('id', (req, _res, next, id) => {
     req.summaries = summaries.get(id);
@@ -11,7 +13,8 @@ export function createSummariesRouter(summaries) {
   });
 
   router.get('/:id/summaries', async (req, res) => {
-    res.json({ summaries: await req.summaries.recent() });
+    const { version, summaries } = req.summaries.view();
+    await sendCached(req, res, cache.get(`${req.params.id}:${version}`, () => ({ summaries })));
   });
 
   return router;

@@ -8,6 +8,7 @@ Solo entry for the India AI Open Challenge, Round 2.
 - `npm run dev` runs the API on :4000 and the web client on :5173
 - `npm test` runs the server and client tests
 - `npm run test:load -- --url <url> --clients 50 --seconds 60` checks a running server
+- `npm run test:stampede -- --url <url> --fans 1000` checks a crowd arriving at once
 - `npm run check:moderation` tests the chat rules against the real Gemini (needs `GEMINI_API_KEY`)
 - `npm run check:ai` tests commentary, question sorting and an innings summary against the real Gemini
 - `npm run keys:push` makes the VAPID keys for wicket notifications
@@ -29,7 +30,7 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 | `server/src/models` | Mongoose models |
 | `server/src/routes` | HTTP endpoints |
 | `server/src/middleware` | auth, roles, errors |
-| `server/src/lib` | passwords, tokens, input schemas |
+| `server/src/lib` | passwords, tokens, input schemas, shared replies (`jsonCache.js`), limits |
 | `server/src/scripts` | one-off commands such as the admin seed |
 | `server/src/engine` | simulator, scorecard, prediction rules, answers about the match and facts for summaries: pure logic, no database or network |
 | `server/src/live` | `liveMatch.js` runs the match and emits `ball`; `mongoStore.js` holds its database access; `predictions.js` and `predictionStore.js` do the same for predictions, `chat.js` and `chatStore.js` for chat; `commentary.js`, `ask.js` and `summaries.js` run the AI features; `alerts.js` and `alertStore.js` send wicket notifications |
@@ -67,6 +68,8 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 22. Wicket alerts belong to one run of the match and end with it.
 23. The 3D stadium is loaded only when a fan opens it, and stops all work when it cannot be seen. It invents nothing: who, where and what come from the ball.
 24. While the stadium is on screen, the scoreboard waits for `onReveal`, so that it does not give away the ball.
+25. A fan opening the app must not cost a database query. Recent balls, chat and summaries are kept in memory, and each reply is built once per change (`lib/jsonCache.js`) and keyed by a `version` that changes with it.
+26. Things that grow with the crowd are capped: database reads of old balls (8 at once), requests waiting on the AI (8 at once), chat messages per match (20 a second).
 
 ## Design
 A hand-painted ground scoreboard: signboard blue, marigold, sindoor red, whitewash, digits on tin plates. The type is Anek, with its Devanagari version for Hindi. Colours are in `client/src/index.css`. Colour never carries meaning alone: every ball also has its label.

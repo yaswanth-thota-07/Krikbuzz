@@ -1,6 +1,7 @@
 // Puts together everything that runs one match. index.js gives it MongoDB, Gemini and
 // Redis; tests give it in-memory parts and can run two of them side by side.
 import { createServer } from 'node:http';
+import { createAiGate } from './ai/gate.js';
 import { createModerator } from './ai/moderation.js';
 import { createApp } from './app.js';
 import { Alerts } from './live/alerts.js';
@@ -13,6 +14,12 @@ import { Summaries } from './live/summaries.js';
 import { Hub } from './realtime/hub.js';
 
 const REPORT_FANS_MS = 5000;
+// AI requests that chat and questions may have waiting at once. Fans beyond that get the
+// simple form straight away.
+const AI_AT_ONCE = 8;
+// Connections the system may hold waiting while the server is busy. When a crowd arrives
+// all at once, a short queue turns fans away.
+const BACKLOG = 4096;
 
 export async function createMatchCentre({
   id,
@@ -47,7 +54,7 @@ export async function createMatchCentre({
   const chat = new Chat({
     matchId: id,
     store: chatStore,
-    moderator: createModerator(ai),
+    moderator: createModerator(createAiGate(ai, AI_AT_ONCE)),
     broadcast: broadcastEverywhere,
     sharedLimit: bus && ((key, rule) => bus.takePlace(key, rule)),
   });
@@ -75,8 +82,15 @@ export async function createMatchCentre({
       if (!remote) bus.publish('ball', ball);
     });
     bus.on('ball', (ball) => match.receive(ball));
-    bus.on('commentary', ({ seq, line }) => hub.sendCommentary(id, seq, line));
-    bus.on('broadcast', (message) => hub.broadcast(id, message));
+    bus.on('commentary', ({ seq, line }) => {
+      match.rememberCommentary(seq, line);
+      hub.sendCommentary(id, seq, line);
+    });
+    bus.on('broadcast', (message) => {
+      if (message.type === 'chat') chat.remember(message);
+      if (message.type === 'summary') summaries.remember(message);
+      hub.broadcast(id, message);
+    });
     bus.on('fans', () => (othersSawFansAt = Date.now()));
   }
   const reportFans = setInterval(() => {
@@ -87,7 +101,7 @@ export async function createMatchCentre({
     matches: new Map([[id, match]]),
     predictions: new Map([[id, predictions]]),
     chats: new Map([[id, chat]]),
-    asks: new Map([[id, new Ask({ match, ai })]]),
+    asks: new Map([[id, new Ask({ match, ai: createAiGate(ai, AI_AT_ONCE) })]]),
     summaries: new Map([[id, summaries]]),
     alerts: new Map([[id, alerts]]),
   });
@@ -105,7 +119,7 @@ export async function createMatchCentre({
       await summaries.start();
       alerts.start();
       bus?.start();
-      await new Promise((resolve) => server.listen(port, resolve));
+      await new Promise((resolve) => server.listen({ port, backlog: BACKLOG }, resolve));
       match.start();
     },
 

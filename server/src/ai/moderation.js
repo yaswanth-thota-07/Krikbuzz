@@ -40,6 +40,8 @@ export function createModerator(ai) {
     // In a big moment many fans post the same thing. Ask once for "SIX!!!".
     const key = text.toLowerCase();
     if (verdicts.has(key)) return verdicts.get(key);
+    // In a rush, the word list alone keeps the chat moving.
+    if (ai.busy?.()) return true;
 
     try {
       const { refused, data } = await ai.json({

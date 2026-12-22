@@ -108,7 +108,7 @@ describe('followMatch', () => {
     expect(Math.max(...waits)).toBeLessThanOrEqual(15_050);
   });
 
-  it('reconnects at once when the network returns', () => {
+  it('reconnects within 2 s when the network returns', () => {
     follow();
     for (let i = 0; i < 6; i++) {
       latest().onclose();
@@ -117,9 +117,32 @@ describe('followMatch', () => {
     latest().onclose();
     const count = FakeSocket.all.length;
     window.dispatchEvent(new Event('online'));
+    vi.advanceTimersByTime(2000);
     expect(FakeSocket.all).toHaveLength(count + 1);
-    vi.advanceTimersByTime(9000);
+    vi.advanceTimersByTime(7000);
     expect(FakeSocket.all).toHaveLength(count + 1);
+  });
+
+  it('spreads the first reconnect over 5 s when the server drops everyone at once', () => {
+    const waits = [];
+    for (const r of [0, 0.5, 0.999]) {
+      vi.spyOn(Math, 'random').mockReturnValue(r);
+      follow();
+      const before = FakeSocket.all.length;
+      latest().onclose({ code: 1001 });
+      let waited = 0;
+      while (FakeSocket.all.length === before && waited < 10_000) {
+        vi.advanceTimersByTime(100);
+        waited += 100;
+      }
+      waits.push(waited);
+      stop();
+      vi.restoreAllMocks();
+    }
+    expect(waits[0]).toBeLessThanOrEqual(100);
+    expect(waits[1]).toBeGreaterThanOrEqual(2400);
+    expect(waits[2]).toBeGreaterThanOrEqual(4900);
+    expect(waits[2]).toBeLessThanOrEqual(5000);
   });
 
   it('does not reconnect after stop', () => {

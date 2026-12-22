@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { JsonCache, sendCached } from '../lib/jsonCache.js';
 import { chatSchema } from '../lib/schemas.js';
 import { requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
@@ -7,6 +8,7 @@ import { validateBody } from '../middleware/validate.js';
 // `chats` is a Map of match id to Chat.
 export function createChatRouter(chats) {
   const router = Router();
+  const cache = new JsonCache(8);
 
   router.param('id', (req, _res, next, id) => {
     req.chat = chats.get(id);
@@ -18,7 +20,8 @@ export function createChatRouter(chats) {
   });
 
   router.get('/:id/chat', async (req, res) => {
-    res.json({ messages: await req.chat.recent() });
+    const { version, messages } = await req.chat.view();
+    await sendCached(req, res, cache.get(`${req.params.id}:${version}`, () => ({ messages })));
   });
 
   return router;

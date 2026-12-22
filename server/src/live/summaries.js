@@ -13,6 +13,8 @@ export class Summaries {
   #broadcast;
   #writing = new Map(); // key -> finish, for summaries the AI is still working on
   #work = Promise.resolve();
+  #saved = []; // the latest summaries, kept in memory because every fan asks for them
+  version = 0;
 
   constructor({ match, store, ai, hasAudience = () => true, broadcast = () => {} }) {
     this.#match = match;
@@ -41,13 +43,25 @@ export class Summaries {
   }
 
   async recent() {
-    return (await this.#store.recent(RECENT)).map((summary) => this.#toMessage(summary));
+    return this.view().summaries;
+  }
+
+  view() {
+    return { version: this.version, summaries: this.#saved.map((summary) => this.#toMessage(summary)) };
+  }
+
+  // A summary written here or on another server.
+  remember({ type, matchId, ...summary }) {
+    const others = this.#saved.filter((s) => s.runId !== summary.runId || s.innings !== summary.innings);
+    this.#saved = [...others, summary].sort((a, b) => b.runId - a.runId || b.innings - a.innings).slice(0, RECENT);
+    this.version += 1;
   }
 
   // If the server stopped just as an innings ended, its summary is written now.
   async #addMissing() {
     const { runId } = this.#match.match;
     const saved = await this.#store.recent(RECENT);
+    saved.forEach((summary) => this.remember(summary));
     const card = scorecardOf(this.#match.match);
     for (const { innings, complete } of card.innings) {
       if (complete && !saved.some((s) => s.runId === runId && s.innings === innings)) this.#add(card, innings);
@@ -68,6 +82,7 @@ export class Summaries {
     const text = (await this.#askAi(`${card.runId}-${innings}`, facts)) ?? plainSummary(facts);
     const summary = { runId: card.runId, innings, battingTeam: facts.battingTeam, ...text };
     await this.#store.save(summary);
+    this.remember(summary);
     this.#broadcast(this.#toMessage(summary));
   }
 

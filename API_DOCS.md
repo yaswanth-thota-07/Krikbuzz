@@ -99,7 +99,7 @@ Returns `201`, and every connected fan gets the same object over the WebSocket:
 ```json
 { "message": { "type": "chat", "matchId": "demo", "id": "...", "userId": "...", "name": "Asha", "text": "What a shot!", "at": "2026-12-21T08:53:41.376Z" } }
 ```
-Errors: `400` empty or too long, `401` not logged in, `404` unknown match, `422` blocked as abuse, `429` more than 5 messages in 10 seconds (with a `Retry-After` header). Blocked messages count towards the limit.
+Errors: `400` empty or too long, `401` not logged in, `404` unknown match, `422` blocked as abuse, `429` more than 5 messages in 10 seconds, or more than 20 messages a second across the whole match (both with a `Retry-After` header). Blocked messages count towards the limit.
 
 ### GET /api/matches/:id/chat
 No auth. Returns `200` with `{ "messages": [...] }`: the last 50, oldest first. After a reconnect, call this again, because the WebSocket replays balls but not chat.

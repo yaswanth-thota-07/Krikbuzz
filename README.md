@@ -46,6 +46,11 @@ To check a running server with 50 fans, some of whom drop out and return:
 npm run test:load -- --url http://localhost:4000 --clients 50 --seconds 60
 ```
 
+To check that a crowd opening the app at the same moment does not slow down the fans who are already watching:
+```bash
+npm run test:stampede -- --url http://localhost:4000 --fans 1000
+```
+
 ## Run two servers
 Needs Redis, for example `docker run -p 6379:6379 redis`. Set `REDIS_URL=redis://localhost:6379` in `.env`, then build once and start each in its own terminal:
 

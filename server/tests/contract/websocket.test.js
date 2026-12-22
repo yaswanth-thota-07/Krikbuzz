@@ -17,9 +17,10 @@ let running;
 
 // Starts a real server on a free port. `bowled` balls exist before the hub does, as
 // after a restart, so they are only in the store and not in the hub's memory.
-async function start({ bowled = 0, ...options } = {}) {
+// `keep: 0` sends every replay to the store, for tests of what happens there.
+async function start({ bowled = 0, keep, ...options } = {}) {
   store ??= createMemoryStore();
-  demo = new LiveMatch({ id: 'demo', name: 'Test', store, rng: seededRng(11) });
+  demo = new LiveMatch({ id: 'demo', name: 'Test', store, rng: seededRng(11), keep });
   await demo.load();
   await bowl(bowled);
   const matches = new Map([['demo', demo]]);
@@ -169,7 +170,7 @@ describe('replay', () => {
 
   it('closes the connection if the replay fails, so that the fan tries again', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const server = await start({ bowled: 5 });
+    const server = await start({ bowled: 5, keep: 0 });
     store.ballsSince = async function* broken() {
       throw new Error('database down');
     };
@@ -203,7 +204,7 @@ describe('commentary', () => {
   });
 
   it('is kept if it arrives while a fan is still replaying', async () => {
-    const server = await start({ bowled: 3 });
+    const server = await start({ bowled: 3, keep: 0 });
     const read = store.ballsSince;
     store.ballsSince = async function* slow(seq) {
       yield* read(seq);

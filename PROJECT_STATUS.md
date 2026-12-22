@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 21 Dec 2026
+Last updated: 22 Dec 2026
 
 | Step | Feature | Status |
 |---|---|---|
@@ -17,6 +17,7 @@ Last updated: 21 Dec 2026
 | 9 | Full testing on the live link | Not started |
 | 10 | Bonus: wicket alerts, offline scorecard, voice questions | Code done; try each on a real phone over HTTPS |
 | 11 | Extra: 3D stadium | Code done; try it on a real phone |
+| 12 | A huge crowd arriving at once | Code done; run `npm run test:stampede` on the live link |
 
 ## Working now
 - `GET /api/health`
@@ -41,6 +42,7 @@ Last updated: 21 Dec 2026
 - Installable app that opens the scorecard without a network
 - Voice questions in English and Hindi, with the answer read out
 - 3D stadium that acts out every ball, opened from the Live tab
+- A crowd opening the app at once is served from memory: the latest 300 balls, chat and summaries, with each reply built once per ball and shared
 
 ## Live link
 Not deployed yet.

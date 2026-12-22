@@ -366,3 +366,50 @@ This is not in the brief. It is an extra way to watch the same match.
 
 **Checked by me**
 - _Fill this in yourself: which phone, and was it smooth?_
+
+## Step 12: a huge crowd at once (22 Dec)
+
+The question was: what happens when a big moment brings thousands of fans in the same second?
+
+**What I measured first**
+`npm run test:stampede` makes 3000 fans open the app at once, each doing what the browser does (match, latest balls, leaderboard, summaries, chat, then the WebSocket), while 50 other fans watch the balls. It ran against a database slowed to 8 ms a query with 20 connections, on one machine with 2 cores for both the server and the fans.
+
+| | Before | After |
+|---|---|---|
+| Fans who got in | 2897 to 2979 of 3000 | 3000 of 3000, three runs |
+| Slowest fan to go live | 19 to 21 s | 7.4 to 9.7 s |
+| Database queries per 5 s | over 4000, waits up to 1.7 s | about 10, no waits |
+| Slowest ball for fans already watching | 14 to 410 ms | 18 to 147 ms |
+
+The median fan takes about 8 s in both, because the test machine itself is busy making 18,000 requests. The server was idle 87% of the time during the rush.
+
+**What was wrong**
+- Every app open asked the database for the latest balls, the chat and the summaries, so a crowd became a queue at the database, and the fans waiting in it timed out.
+- Every request rebuilt and recompressed the same scorecard.
+- When the server restarted, every phone reconnected in the same half second.
+
+**What changed**
+1. The match keeps its latest 300 balls (about 12 minutes) and the balls of the current match in memory. Commentary is added to them as it arrives, also from other servers.
+2. Older balls still come from the database, but only 8 reads run at once. The rest wait, so the database is never flooded.
+3. Each reply is built and compressed once per ball, and everyone who asks gets the same bytes.
+4. Chat and summaries are kept in memory too, and messages from other servers are added through Redis.
+5. When the server drops everyone at once (restart, or a server that lost track), phones come back over 5 seconds instead of all at once. After the network returns they wait up to 2 s.
+6. The whole chat is capped at 20 messages a second, because each one goes to every fan. With 100,000 fans, unlimited chat would be unreadable and costly.
+7. Only 8 requests wait on Gemini at once. In a rush, the word list alone checks chat and simple patterns answer questions, instead of queueing for seconds and using up the quota.
+8. The server accepts a longer queue of new connections (4096).
+
+**What breaks first at 100,000 fans**
+- One Node process can hold a few thousand WebSockets comfortably. 100,000 needs about 20 to 30 servers behind a load balancer, which Redis already supports (step 8).
+- Next is Redis itself: one pub/sub channel carries every ball and chat message to every server. That is fine for balls (one every 2.5 s) but chat would need its own channels or sampling.
+- Then the replies: with many servers, a CDN in front of `GET /api/matches/demo` for a second at a time would remove most of the HTTP traffic.
+- The database is no longer on the list: opening the app reads nothing from it.
+
+**What went wrong**
+- My first measurement said balls were late for watchers, but the watchers ran in the same busy process as the 3000 fans. Moving them to their own thread showed the server was fine.
+- Two replay tests stopped testing the database, because the balls now came from memory. They now turn the memory off.
+
+**AI use**
+- Plan, code, tests, stampede script and docs written with Claude.
+
+**Checked by me**
+- _Fill this in yourself: run `npm run test:stampede` against the live link._

@@ -11,7 +11,8 @@
     "test:load": "node tests/load/fanout.js",
     "check:moderation": "node src/scripts/checkModeration.js",
     "check:ai": "node src/scripts/checkAi.js",
-    "keys:push": "web-push generate-vapid-keys"
+    "keys:push": "web-push generate-vapid-keys",
+    "test:stampede": "node tests/load/stampede.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
