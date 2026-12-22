@@ -10,6 +10,7 @@ export class Predictions {
   #broadcast;
   #work = Promise.resolve();
   #board = { runId: 0, leaderboard: [] };
+  version = 0; // changes whenever the leaderboard does
 
   constructor({ match, store, broadcast = () => {} }) {
     this.#match = match;
@@ -88,10 +89,12 @@ export class Predictions {
       const totals = await this.#store.totals(id, LEADERBOARD_SIZE);
       if (totals.length) {
         this.#board = { runId: id, leaderboard: withRanks(totals) };
+        this.version += 1;
         return;
       }
     }
     this.#board = { runId, leaderboard: [] };
+    this.version += 1;
   }
 }
 
