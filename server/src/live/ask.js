@@ -36,7 +36,8 @@ export class Ask {
     // Only the topic is remembered, never the answer, because the score moves on.
     const key = question.toLowerCase().replace(/[?!.\s]+/g, ' ').trim();
     if (this.#known.has(key)) return this.#known.get(key);
-    if (!this.#ai) return sortWithPatterns(question);
+    // In a rush, simple questions are still answered at once.
+    if (!this.#ai || this.#ai.busy?.()) return sortWithPatterns(question);
     try {
       const queries = await sortWithAi(this.#ai, question);
       if (this.#known.size >= REMEMBERED) this.#known.delete(this.#known.keys().next().value);
