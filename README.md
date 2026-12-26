@@ -3,9 +3,18 @@
 A mobile-first live cricket match centre with ball-by-ball updates, predictions, fan chat and grounded AI.
 ![Live score, predictions and scorecard on a phone](docs/screens.png)
 
-**In progress:** see [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works today.
+**Live:** _add your link here_ · Solo entry for the India AI Open Challenge, Round 2
 
-**Stack:** MongoDB, Express, React (Vite), Node.js, Tailwind CSS
+**Stack:** MongoDB, Express, React (Vite), Node.js, Tailwind CSS, WebSockets (`ws`), Redis (optional), Gemini, three.js
+
+## What it does
+- **Live score:** a simulated match bowls a ball every 2.5 s, forever. Every fan gets the same ball at the same moment over a WebSocket, and a fan who reconnects gets every ball they missed, in order.
+- **Predictions:** guess the runs of the next over (`0-5`, `6-10`, `11+`). Overs lock on their first ball, points are worked out by code, and there is a leaderboard for each match.
+- **Fan chat:** every message is checked by a word list and Gemini before anyone sees it, with limits per fan and per match.
+- **Grounded AI:** commentary on every ball, "Ask the match" questions, and an innings summary. Code calculates every number; the AI only chooses the words, and each line is checked against the facts. Without the AI, every feature still works in a simpler form.
+- **Built for a crowd:** opening the app costs no database query, and more servers can share one match through Redis.
+
+How it works, and why: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Run it locally
 Needs Node 22.12 or newer.
@@ -23,7 +32,7 @@ npm run dev
 
 Open http://localhost:5173.
 
-For AI moderation, add a `GEMINI_API_KEY`. The app also runs without one.
+For the AI features, add a `GEMINI_API_KEY`. The app also runs without one: commentary, questions, summaries and chat moderation then use their simpler forms. When Google is busy, the server tries `GEMINI_FALLBACK_MODEL`.
 
 To create an admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and run `npm run seed:admin`.
 
@@ -78,7 +87,13 @@ Use an always-on Node host, because the simulator and WebSockets need a process 
 | Health check path | `/api/health` |
 | Environment | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`; the three `VAPID_*` values for notifications; `REDIS_URL` only for more than one server |
 
+On a free plan that sleeps when idle (such as Render's), point an uptime monitor at `/api/health` every 5 minutes, so the match keeps running.
+
 The host normally sets `PORT` itself.
 
 ## Docs
-[Architecture](CLAUDE.md) · [API](API_DOCS.md) · [To do](TODO.md) · [Build notes](NOTES.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md): how it works, and what breaks first at 100,000 fans
+- [API_DOCS.md](API_DOCS.md): every endpoint and WebSocket message
+- [NOTES.md](NOTES.md): build notes, step by step: what broke, and where the AI helped
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) and [TODO.md](TODO.md): what is done and what is left
+- [CLAUDE.md](CLAUDE.md): the rules the code must keep
