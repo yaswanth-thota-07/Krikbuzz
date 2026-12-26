@@ -3,7 +3,7 @@
 A mobile-first live cricket match centre with ball-by-ball updates, predictions, fan chat and grounded AI.
 ![Live score, predictions and scorecard on a phone](docs/screens.png)
 
-**Live:** _add your link here_ · Solo entry for the India AI Open Challenge, Round 2
+**Live:** https://krikbuzz-53vv.onrender.com · Solo entry for the India AI Open Challenge, Round 2
 
 **Stack:** MongoDB, Express, React (Vite), Node.js, Tailwind CSS, WebSockets (`ws`), Redis (optional), Gemini, three.js
 
