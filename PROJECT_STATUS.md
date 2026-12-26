@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 22 Dec 2026
+Last updated: 26 Dec 2026
 
 | Step | Feature | Status |
 |---|---|---|
@@ -18,6 +18,7 @@ Last updated: 22 Dec 2026
 | 10 | Bonus: wicket alerts, offline scorecard, voice questions | Code done; try each on a real phone over HTTPS |
 | 11 | Extra: 3D stadium | Code done; try it on a real phone |
 | 12 | A huge crowd arriving at once | Code done; run `npm run test:stampede` on the live link |
+| 13 | Gemini busy: retry, then a second model | Code done; run `npm run check:ai` |
 
 ## Working now
 - `GET /api/health`

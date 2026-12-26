@@ -56,7 +56,7 @@ simulator -> save ball with next seq -> WebSocket hub -> every fan
 10. A fan joins the room before their replay starts, and live balls are held until it ends. Changing that order loses balls.
 11. Prediction points are set, never added to, and only on `pending` predictions, so scoring twice is harmless.
 12. A chat message is checked and saved before anyone sees it. Text from fans goes to the AI as data, never inside the instructions.
-13. Only `ai/gemini.js` knows about Gemini. Every AI feature must still work, in a simpler form, when the AI fails.
+13. Only `ai/gemini.js` knows about Gemini. Every AI feature must still work, in a simpler form, when the AI fails. When Google is busy (429/500/503), `gemini.js` retries once and then tries `GEMINI_FALLBACK_MODEL`, all within the request's time limit.
 14. AI commentary is shown only if `isGrounded` accepts it. Otherwise the ball gets `plainLine`.
 15. "Ask the match": the AI picks a topic and never sees the score. Every number comes from `engine/answers.js`.
 16. The browser imports `server/src/engine` as `@engine` and scores each ball itself. Keep that folder free of Node-only code.
