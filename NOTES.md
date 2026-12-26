@@ -2,6 +2,36 @@
 
 A running log for the walkthrough: decisions, what broke, and where AI was used or not used.
 
+## How this was built
+
+I planned and directed this project, made the product and design decisions, reviewed and merged every step, and I am deploying and testing it. Claude wrote the code, tests and docs from my instructions. Each step below says where the AI was used.
+
+## My decisions
+
+**Plan and process**
+- Before any code, I had the brief explained to me in full, then asked for a plan, not a build.
+- I chose MERN as the base, but not as a rule: other tools were added where they helped (Redis, `ws`, three.js).
+- I chose to build one step at a time, with `CLAUDE.md`, `PROJECT_STATUS.md`, `API_DOCS.md` and `TODO.md` kept up to date at every step.
+- Every step came to me as a pull request, and I reviewed and merged each one myself.
+
+**Product**
+- I chose Gemini for the AI features.
+- I asked for the extra features on top of the brief: wicket notifications, an offline scorecard, voice questions, and the 3D stadium.
+- For the stadium, I asked to see the design before it was built, then decided it opens only when a fan taps it, and that its sound is always on.
+- I decided commentary stays as text, not spoken, because the brief asks for lines and the deadline mattered more.
+
+**Engineering questions I raised**
+- How fast the score updates, and what the brief requires (at least one ball every 3 s).
+- "What if a huge crowd comes at once?" This led to step 12 and the 3000-fan stampede test.
+- Whether Redis should cache the data so the database is not called, and whether every fan sees the same score, given that the match is random. (Memory inside the server is faster than Redis for this; and the match is bowled once on the server, so everyone gets the same balls.)
+
+**When things broke**
+- When commentary failed, I ran `npm run check:ai` and brought back the real error: Gemini 503, high demand. This led to step 13: retry, then a second model.
+- When commentary still did not look right, I asked for a different method. This led to step 14: commentary written by code, with the AI as a bonus.
+
+**Running it**
+- I am deploying it to an always-on host, running the tests against a real MongoDB, and checking it on my phone. The "Checked by me" lines below are filled in as I do each check.
+
 ## Step 0 (21 Dec)
 
 **Decisions**
