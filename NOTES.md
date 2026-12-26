@@ -431,3 +431,27 @@ The median fan takes about 8 s in both, because the test machine itself is busy 
 
 **Checked by me**
 - _Fill this in yourself: run `npm run check:ai` again._
+
+## Step 14: commentary that works without the AI (26 Dec)
+
+**What happened**
+Commentary still looked broken. Whenever Gemini was busy or failed, every ball got the same flat line, such as "Bandla to Sharma: FOUR.", which looked like the feature was not working.
+
+**What changed**
+Instead of depending on the AI, the code now writes lively commentary by itself. Each kind of ball (six, four, dot, runs, extras, wicket) has several phrases, and the ball's `seq` picks one, so lines vary but every fan and every server shows the same line. For example: "Up, up and away! Velan clears the rope for SIX. Short ball, pulled towards midwicket."
+
+The AI line, when Gemini answers, still replaces it a few seconds later. So the AI improves the commentary but is no longer needed for it.
+
+**How it stays honest**
+The phrases describe only the result. The shot, the length and where it went come from the ball's facts, never from the phrase. Every phrase is checked by the same `isGrounded` as the AI's lines: a test checks 100,000 lines from random matches.
+
+**What went wrong**
+- "Murmu wins that one" was rejected, because "wins" claims a match result. Reworded.
+- "Times it sweetly" was rejected, because "sweetly" looks like "sweep", a shot the ball may not have had. Reworded.
+The check caught both, which is what it is for.
+
+**AI use**
+- Code and tests written with Claude.
+
+**Checked by me**
+- _Fill this in yourself: watch the feed with and without `GEMINI_API_KEY`._

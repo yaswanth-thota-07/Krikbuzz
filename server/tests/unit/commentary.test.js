@@ -60,7 +60,20 @@ describe('checking a line against its ball', () => {
   });
 
   it('works for a ball stored before shot details existed', () => {
-    expect(plainLine({ ...four, detail: undefined })).toBe('Omkar Phadke to Nikhil Sorab: FOUR.');
+    expect(plainLine({ ...four, detail: undefined })).toBe('Races away to the fence, FOUR for Sorab.');
+  });
+
+  it('varies the words from ball to ball, but every fan gets the same line', () => {
+    const lines = [1, 2, 3, 4, 5].map((seq) => plainLine({ ...four, seq }));
+    expect(new Set(lines).size).toBe(5);
+    expect(plainLine({ ...four, seq: 3 })).toBe(lines[2]);
+    expect(lines.every((line) => line.includes('FOUR'))).toBe(true);
+  });
+
+  it('names the event, how it was played and who is out', () => {
+    expect(plainLine({ ...out, seq: 5 })).toBe('WICKET! Nikhil Sorab is caught by Ishaan Deol. Full ball, lofted.');
+    expect(plainLine({ ...six, seq: 5 })).toBe('SIX! Sorab sends it into the stands. Short ball, pulled towards midwicket.');
+    expect(plainLine({ ...base, seq: 7 })).toBe('Dot ball. Sorab is kept quiet by Phadke. Full ball, driven towards cover.');
   });
 });
 

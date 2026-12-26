@@ -19,6 +19,7 @@ Last updated: 26 Dec 2026
 | 11 | Extra: 3D stadium | Code done; try it on a real phone |
 | 12 | A huge crowd arriving at once | Code done; run `npm run test:stampede` on the live link |
 | 13 | Gemini busy: retry, then a second model | Code done; run `npm run check:ai` |
+| 14 | Lively commentary written by code when the AI is not used | Code done |
 
 ## Working now
 - `GET /api/health`

@@ -77,3 +77,7 @@
 - [x] Retry once, then use `GEMINI_FALLBACK_MODEL`, within the same time limit
 - [x] `check:ai` reports failures instead of stopping
 - [ ] Run `npm run check:ai` again
+
+## Step 14: Commentary without the AI
+- [x] Varied lines written by code for every kind of ball, picked by `seq`
+- [x] Every phrase passes `isGrounded` on 100,000 lines from random matches

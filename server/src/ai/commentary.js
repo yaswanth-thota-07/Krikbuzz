@@ -41,20 +41,82 @@ export function factsOf(ball) {
   return Object.fromEntries(Object.entries(facts).filter(([, value]) => value));
 }
 
-// The line used when there is no AI line. Built from the same facts.
+// The line used when there is no AI line, written by code from the same facts. The
+// phrases only describe the result, never a shot, a number or a player that is not in
+// the facts, so every line passes the same check as the AI's. The ball's seq picks the
+// phrase, so every fan and every server shows the same line, and lines do not repeat.
+const surname = (name) => name.split(' ').at(-1);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+const PHRASES = {
+  six: [
+    (b) => `SIX! ${b.bat} sends it into the stands`,
+    (b) => `Huge hit from ${b.bat}, and that is SIX`,
+    (b) => `${b.bowl} is dispatched for SIX by ${b.bat}`,
+    (b) => `Up, up and away! ${b.bat} clears the rope for SIX`,
+    (b) => `What a strike! SIX for ${b.bat}`,
+  ],
+  four: [
+    (b) => `FOUR! ${b.bat} finds the gap`,
+    (b) => `${b.bat} middles it, FOUR`,
+    (b) => `Races away to the fence, FOUR for ${b.bat}`,
+    (b) => `Cracking shot from ${b.bat}, that is FOUR`,
+    (b) => `${b.bowl} pays the price, FOUR to ${b.bat}`,
+  ],
+  dot: [
+    (b) => `${b.bowl} to ${b.bat}, no run`,
+    (b) => `Tight from ${b.bowl}, ${b.bat} cannot get it away. No run`,
+    (b) => `Dot ball. ${b.bat} is kept quiet by ${b.bowl}`,
+    (b) => `${b.bat} finds a fielder, no run`,
+    (b) => `${b.bowl} has the better of that one, no run for ${b.bat}`,
+  ],
+  runs: [
+    (b) => `${b.bat} picks up ${b.result}`,
+    (b) => `${b.bowl} to ${b.bat}, ${b.result}`,
+    (b) => `${b.bat} keeps the scoreboard moving, ${b.result}`,
+    (b) => `Good running from ${b.bat}, ${b.result}`,
+    (b) => `${b.result} taken by ${b.bat}`,
+  ],
+  extra: [
+    (b) => `${b.bowl} gives one away: ${b.result}`,
+    (b) => `Extras! ${b.result}`,
+    (b) => `${b.bowl} to ${b.bat}, ${b.result}`,
+    (b) => `Free runs for the batting side, ${b.result}`,
+  ],
+  wicket: [
+    (b) => `WICKET! ${b.how}`,
+    (b) => `Got him! ${b.how}`,
+    (b) => `OUT! ${b.how}`,
+    (b) => `Breakthrough for ${b.bowl}! ${b.how}`,
+    (b) => `${b.bowl} strikes! ${b.how}`,
+  ],
+};
+
+function eventOf(ball) {
+  if (ball.wicket) return 'wicket';
+  if (ball.runsBat === 6) return 'six';
+  if (ball.runsBat === 4) return 'four';
+  if (ball.extraType) return 'extra';
+  return ball.runsBat ? 'runs' : 'dot';
+}
+
 export function plainLine(ball) {
   const { length, shot, zone } = ball.detail ?? {};
   const how = [length && `${length === 'yorker' ? 'a yorker' : `${length} ball`}`, shot && `${shot}${zone ? ` towards ${zone}` : ''}`];
   const played = how.filter(Boolean).join(', ');
-  const event =
-    ball.wicket ? `WICKET! ${wicketText(ball.wicket)}`
-    : ball.runsBat === 6 ? 'SIX'
-    : ball.runsBat === 4 ? 'FOUR'
-    : resultText(ball);
-  const parts = [`${ball.bowler} to ${ball.batter}: ${event}`];
-  if (played) parts.push(played[0].toUpperCase() + played.slice(1));
+  const phrases = PHRASES[eventOf(ball)];
+  const words = {
+    bat: surname(ball.batter),
+    bowl: surname(ball.bowler),
+    result: resultText(ball),
+    how: ball.wicket && wicketText(ball.wicket),
+  };
+  const parts = [capital(phrases[Math.abs(ball.seq ?? 0) % phrases.length](words))];
+  // Runs taken before a run out, for example.
+  if (ball.wicket && ball.runsBat) parts.push(capital(resultText(ball)));
+  if (played) parts.push(capital(played));
   if (ball.result) parts.push(ball.result.text);
-  return `${parts.join('. ')}.`;
+  return `${parts.join('. ')}.`.replace(/!\./g, '!');
 }
 
 // Cricket words that claim something. Each is allowed only if the ball's facts have it.
