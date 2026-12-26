@@ -29,7 +29,7 @@ const centre = await createMatchCentre({
   summaryStore: createSummaryStore(id),
   alertStore: createAlertStore(id),
   push: pushReady ? { publicKey, send: createPushSender({ publicKey, privateKey, subject }) } : null,
-  ai: env.GEMINI_API_KEY ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : null,
+  ai: env.GEMINI_API_KEY ? createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, fallbackModel: env.GEMINI_FALLBACK_MODEL || null }) : null,
   bus: env.REDIS_URL ? new RedisBus({ url: env.REDIS_URL, channel: id }) : null,
   commentaryBatch: env.COMMENTARY_BATCH,
 });

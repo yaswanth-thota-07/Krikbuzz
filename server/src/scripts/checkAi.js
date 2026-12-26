@@ -31,8 +31,8 @@ if (!env.GEMINI_API_KEY) {
   console.error('Set GEMINI_API_KEY in .env first');
   process.exit(1);
 }
-const ai = createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
-console.log(`${env.GEMINI_MODEL}\n\nCommentary for 18 random balls ("plain" means that the AI line failed the check)`);
+const ai = createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, fallbackModel: env.GEMINI_FALLBACK_MODEL || null });
+console.log(`${env.GEMINI_MODEL}, or ${env.GEMINI_FALLBACK_MODEL || 'nothing'} when busy\n\nCommentary for 18 random balls ("plain" means that the AI line failed the check)`);
 
 let match = newMatch(1);
 const balls = [];
@@ -47,7 +47,11 @@ let slowest = 0;
 for (let i = 0; i < balls.length; i += 3) {
   const batch = balls.slice(i, i + 3);
   const startedAt = Date.now();
-  const lines = await writeLines(ai, batch);
+  // The server gives plain lines when Gemini fails, so the check reports and carries on.
+  const lines = await writeLines(ai, batch).catch((err) => {
+    console.log(`failed: ${err.message}`);
+    return new Map();
+  });
   slowest = Math.max(slowest, Date.now() - startedAt);
   for (const ball of batch) {
     const line = lines.get(ball.seq);
@@ -59,7 +63,10 @@ console.log(`\n${good} of ${balls.length} lines passed the check. Slowest reques
 
 let right = 0;
 for (const [question, expected] of QUESTIONS) {
-  const queries = await sortWithAi(ai, question);
+  const queries = await sortWithAi(ai, question).catch((err) => {
+    console.log(`failed: ${err.message}`);
+    return [];
+  });
   const ok = queries.some((query) => query.topic === expected);
   if (ok) right += 1;
   console.log(`${ok ? 'ok   ' : 'WRONG'} ${question} -> ${JSON.stringify(queries)}`);
@@ -74,7 +81,10 @@ while (!match.innings[0].complete) {
   inningsBalls.push({ ...facts, runs: facts.runsBat + facts.extras, legal: isLegal(facts), score: scoreOf(match.innings[0]) });
 }
 const found = inningsFacts(scorecardOf(match), inningsBalls, 1);
-const summary = await writeSummary(ai, found);
+const summary = await writeSummary(ai, found).catch((err) => {
+  console.log(`failed: ${err.message}`);
+  return { headline: found.outcome.text, highlights: found.facts.slice(0, 3).map((fact) => fact.text) };
+});
 const plain = new Set([found.outcome.text, ...found.facts.map((fact) => fact.text)]);
 const lines = [summary.headline, ...summary.highlights];
 for (const line of lines) console.log(`${plain.has(line) ? 'plain' : 'ai   '} ${line}`);

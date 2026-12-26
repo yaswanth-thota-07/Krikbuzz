@@ -72,3 +72,8 @@
 - [x] Replies built once per ball and shared, compressed once
 - [x] Reconnects spread out when the server drops everyone; chat capped per match; AI requests capped
 - [ ] Run `npm run test:stampede -- --url <live link> --fans 1000` after deploying
+
+## Step 13: Gemini busy
+- [x] Retry once, then use `GEMINI_FALLBACK_MODEL`, within the same time limit
+- [x] `check:ai` reports failures instead of stopping
+- [ ] Run `npm run check:ai` again

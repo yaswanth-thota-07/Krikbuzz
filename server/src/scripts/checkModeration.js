@@ -34,7 +34,7 @@ if (!env.GEMINI_API_KEY) {
   console.error('Set GEMINI_API_KEY in .env first');
   process.exit(1);
 }
-const gemini = createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
+const gemini = createGemini({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, fallbackModel: env.GEMINI_FALLBACK_MODEL || null });
 let failure = null;
 const ai = {
   json: (request) => gemini.json(request).catch((err) => {

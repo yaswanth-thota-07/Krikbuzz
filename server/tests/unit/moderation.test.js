@@ -104,7 +104,7 @@ describe('Gemini client', () => {
 
   it('throws on an error, a cut-off answer or no answer', async () => {
     reply({ error: { message: 'Quota exceeded' } }, 429);
-    await expect(gemini.json(request)).rejects.toThrow('Gemini 429: Quota exceeded');
+    await expect(gemini.json(request)).rejects.toThrow('Gemini test-model 429: Quota exceeded');
     reply(says('{"verd', 'MAX_TOKENS'));
     await expect(gemini.json(request)).rejects.toThrow();
     reply({});

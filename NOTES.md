@@ -413,3 +413,21 @@ The median fan takes about 8 s in both, because the test machine itself is busy 
 
 **Checked by me**
 - _Fill this in yourself: run `npm run test:stampede` against the live link._
+
+## Step 13: when Gemini is busy (26 Dec)
+
+**What happened**
+`npm run check:ai` failed with `Gemini 503: This model is currently experiencing high demand`. The key was fine. Google was overloaded, and the server then gave plain commentary for a while after every such failure.
+
+**What changed**
+- A busy answer from Google (429, 500 or 503) is tried once more after 0.4 s, then sent to a second model, `GEMINI_FALLBACK_MODEL` (default `gemini-3.1-flash-lite`).
+- All tries share the request's one time limit, so a fan never waits longer than before.
+- A wrong key or a bad request is not retried: that would only waste time.
+- Errors now name the model that failed, so the logs show whether the fallback was used.
+- `npm run check:ai` reports each failure and carries on, instead of stopping at the first one.
+
+**AI use**
+- Code and tests written with Claude, from the real error I got.
+
+**Checked by me**
+- _Fill this in yourself: run `npm run check:ai` again._
